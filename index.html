@@ -1627,6 +1627,24 @@
   .dgp-tbl tr.tot td{ font-weight:700; border-bottom:0; border-top:2px solid var(--border); }
   .dgp-sc{ overflow-x:auto; }
   .dgp-ex{ display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.9rem; }
+  .dgr-top{ display:flex; align-items:center; gap:.8rem; background:#4a2f1d; color:#fbf3e2; border-radius:14px; padding:.9rem 1.1rem; margin:0 0 .8rem; }
+  .dgr-top .m{ font-size:2rem; line-height:1; }
+  .dgr-top .t{ font-size:.78rem; opacity:.8; }
+  .dgr-top .n{ font-size:1.15rem; font-weight:700; line-height:1.25; }
+  .dgr-top .v{ font-size:.9rem; opacity:.9; }
+  .dgr-ctl{ display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; margin-top:.8rem; }
+  .dgr-ctl > div{ flex:1 1 200px; min-width:0; }
+  .dgr-tbl{ width:100%; border-collapse:collapse; font-size:.92rem; }
+  .dgr-tbl th{ text-align:right; font-size:.76rem; font-weight:500; color:var(--ink-muted); padding:.35rem .3rem; border-bottom:1px solid var(--border); }
+  .dgr-tbl th:nth-child(1), .dgr-tbl th:nth-child(2), .dgr-tbl td:nth-child(1), .dgr-tbl td:nth-child(2){ text-align:left; }
+  .dgr-tbl td{ padding:.55rem .3rem; border-bottom:1px solid var(--border); text-align:right; vertical-align:middle; font-variant-numeric:tabular-nums; }
+  .dgr-tbl td.pos{ width:2rem; color:var(--ink-muted); font-weight:700; }
+  .dgr-tbl tr.go{ cursor:pointer; }
+  .dgr-tbl tr.go:hover td{ background:#f7efdc; }
+  .dgr-tbl .nm{ font-weight:600; color:var(--ink); background:none; border:0; padding:0; font:inherit; font-weight:600; text-align:left; cursor:pointer; }
+  .dgr-tbl .cat{ display:inline-block; font-size:.68rem; color:#6b4428; background:#f0e6d0; border-radius:999px; padding:.05rem .5rem; margin-left:.4rem; vertical-align:middle; }
+  .dgr-bar{ height:6px; border-radius:3px; background:#efe6d3; margin-top:.3rem; overflow:hidden; }
+  .dgr-bar i{ display:block; height:100%; background:#b8893a; }
 
   /* ===== Dashboard Gerencial Premium (nov-2026): chocolate · crema · dorado ===== */
   .dg{ --dg-choc:#4a2f1d; --dg-choc-2:#6b4428; --dg-cream:#fbf3e2; --dg-gold:#b8893a; --dg-gold-soft:#f3e4c0; }
@@ -1805,7 +1823,11 @@
     "Muffins de Manzana", "Muffins de Arándanos", "Muffins de Plátano y Chocolate", "Galletas Full Omega",
     "Porción Fondant Chocolate", "Porción de Tarta de Queso y Vainilla", "Molde Fondant de Chocolate", "Molde Tarta de Queso y Vainilla",
     "40 Mini Galletas", "Mazamorra Morada", "Miel Frasco 250g", "Miel Frasco 1.1 Kg",
-    "Miel Frasco 500g", "Miel Frasco 200g", "Tostada Masa Madre"];
+    "Miel Frasco 500g", "Miel Frasco 200g", "Tostada Masa Madre",
+    // nov-2026, campaña navideña (Jessica): se agrega AL FINAL a propósito -- cada día guardado
+    // apunta a sus productos por posición, así que un producto nuevo solo se puede sumar al final
+    // (los días anteriores lo reciben vacío, sin tocar nada de lo que ya tienen).
+    "Panetón"];
 
   var BEBIDAS = [
     "Coca Cola 500 ml", "Inca Kola 500 ml", "Coca Zero 500 ml", "Inka Zero 500 ml",
@@ -3624,7 +3646,9 @@ var TRIPLES = [
     "MIEL FRASCO 500 GR": "Miel Frasco 500g",
     "QUESO MOZARELLA": "Queso Mozzarella",
     "TOSTADA AL AJO X 0 130G": "Tostada Ciabatta al Ajo",
-    "TOSTADAS MASA MADRE X 0 120GR": "Tostada Masa Madre"
+    "TOSTADAS MASA MADRE X 0 120GR": "Tostada Masa Madre",
+    // nov-2026: así se llama el panetón suelto en Data System (código 1030, S/77.70)
+    "PANETON X UNID": "Panetón"
   };
   // Triples: el sistema de ventas registra cada sabor de dos formas — "UND T. X" (unidad suelta)
   // y "TIRA DE X" (la tira entera sin cortar, que son 3 unidades). Como el arqueo se lleva en
@@ -3657,7 +3681,22 @@ var TRIPLES = [
   // verificados contra su Excel real (FORMATO DE VENTAS, hojas Lunes y Jueves, ambas con el
   // mismo código y el mismo texto).
   var IMPORT_MULT_MAP = {
-    "HUEVOS DE CORRAL CAJA": { name: "Huevos de Corral (Unid)", mult: 8 }
+    "HUEVOS DE CORRAL CAJA": { name: "Huevos de Corral (Unid)", mult: 8 },
+    // nov-2026, campaña navideña: promo "2 panetones por S/140" que se cobra como UN producto
+    // aparte ("Panetón x2") -- cada "1" vendido en el reporte son 2 panetones físicos, igual que
+    // la caja de huevos. El Arqueo se cuenta por unidad suelta. Se dejan algunas formas de
+    // escribir el nombre (el sistema puede exportarlo distinto); lo que no calce aparece en el
+    // aviso de "productos no reconocidos" al importar, para ajustarlo sin perder nada.
+    // Nombre real en Data System: "PANETON X 2 UNID" (código 1031, S/140) -> 2 panetones
+    "PANETON X 2 UNID": { name: "Panetón", mult: 2 },
+    "PANETON X2": { name: "Panetón", mult: 2 },
+    "PANETON X 2": { name: "Panetón", mult: 2 },
+    "PANETON X2 PROMO": { name: "Panetón", mult: 2 },
+    "PANETON PROMO X2": { name: "Panetón", mult: 2 },
+    "PROMO PANETON X2": { name: "Panetón", mult: 2 },
+    "PANETON 2X": { name: "Panetón", mult: 2 },
+    "PANETON 2 X": { name: "Panetón", mult: 2 },
+    "PANETON X2 UND": { name: "Panetón", mult: 2 }
   };
   function normName(s){
     s = String(s || "").trim().toUpperCase();
@@ -6599,6 +6638,7 @@ var TRIPLES = [
   var historialAdminTimer = null;
   function historialAdminCerrar(){
     historialAdminAbierto = false;
+    pinSesionCerrar();
     if(historialAdminTimer){ clearTimeout(historialAdminTimer); historialAdminTimer = null; }
   }
   function historialAdminProgramarCierre(){
@@ -6663,7 +6703,7 @@ var TRIPLES = [
         validando = false;
         if(!nombre){ err.textContent = "PIN incorrecto."; inp.value = ""; inp.focus(); return; }
         cerrar();
-        listaPreciosSesionResponsable = nombre;
+        pinSesionGuardar(nombre);
         onOk(nombre);
       }).catch(function(){
         validando = false;
@@ -7500,6 +7540,20 @@ var TRIPLES = [
   // volver a pedirlo en cada clic -- se pierde al recargar, no se guarda en ningún lado. La
   // protección real sigue siendo el hash validado contra ADMIN_AUTH en cada escritura.
   var listaPreciosSesionResponsable = "";
+  // nov-2026, Jessica: "se quedó pegado mi PIN, entro a Lista de Precios y cambio el precio sin que
+  // me pida clave". Causa: el responsable validado una vez (en cualquier lugar: Dashboard,
+  // Historial, Lista de Precios...) quedaba recordado TODA la visita, sin vencimiento. Ahora el
+  // recuerdo dura solo 5 minutos desde el último uso, se borra al cambiar de pestaña y al cerrar
+  // el candado del Dashboard/Historial. Pasado ese tiempo vuelve a pedir el PIN.
+  var LISTA_PRECIOS_SESION_MS = 5 * 60 * 1000;
+  var listaPreciosSesionVence = 0;
+  function pinSesionGuardar(nombre){ listaPreciosSesionResponsable = nombre; listaPreciosSesionVence = Date.now() + LISTA_PRECIOS_SESION_MS; }
+  function pinSesionCerrar(){ listaPreciosSesionResponsable = ""; listaPreciosSesionVence = 0; }
+  function pinSesionVigente(){
+    if(listaPreciosSesionResponsable && Date.now() < listaPreciosSesionVence){ listaPreciosSesionVence = Date.now() + LISTA_PRECIOS_SESION_MS; return listaPreciosSesionResponsable; }
+    pinSesionCerrar();
+    return "";
+  }
   var listaPreciosBusqueda = "";
   var listaPreciosMigracionAbierta = false;   // true mientras se muestra la sección de migración
   var listaPreciosMigracionPreview = null;    // cache en memoria de la última "Revisar catálogo"
@@ -7561,7 +7615,8 @@ var TRIPLES = [
   // ver mozosNombrePorPin) y lo valida antes de ejecutar nada. onOk(nombre) se llama solo si el
   // PIN fue correcto; si ya se validó antes en esta misma visita, no vuelve a preguntar.
   function pedirPinAdministrativoYEjecutar(onOk){
-    if(listaPreciosSesionResponsable){ onOk(listaPreciosSesionResponsable); return; }
+    var vigente = pinSesionVigente();
+    if(vigente){ onOk(vigente); return; }
     if(!adminAuthDisponible()){ alert("Este navegador no admite la validación segura de PIN. Prueba desde Chrome o Safari actualizados."); return; }
     var pin = prompt("Escribe el PIN administrativo para confirmar este cambio:", "");
     if(pin === null) return; // canceló
@@ -7569,7 +7624,7 @@ var TRIPLES = [
     if(!pin){ showToast("Escribe el PIN administrativo."); return; }
     adminAuthValidarPin(pin).then(function(nombre){
       if(!nombre){ alert("PIN administrativo incorrecto. No se guardó ningún cambio."); return; }
-      listaPreciosSesionResponsable = nombre;
+      pinSesionGuardar(nombre);
       onOk(nombre);
     }).catch(function(){
       alert("No se pudo validar el PIN (revisa tu conexión). No se guardó ningún cambio.");
@@ -9409,8 +9464,40 @@ var TRIPLES = [
 
     var avisoPaso2 = document.createElement("div");
     avisoPaso2.className = "cd-hint";
-    avisoPaso2.textContent = "Esto solo guarda la información acá, en Lista de Precios. La carta pública (carta.html, Etapa 1) ya existe como prototipo -- falta que la publiques siguiendo instrucciones_publicar_carta_digital.md para que se vea de verdad.";
+    avisoPaso2.textContent = "Lo que marques acá es lo que se verá en la carta que compartes con tus clientes. Usa el enlace para mandarla por WhatsApp.";
     body.appendChild(avisoPaso2);
+
+    // --- Enlace de la carta pública: se arma a partir de la dirección de la propia app
+    // (carta.html vive junto a index.html), así no hay que escribir ninguna URL a mano. ---
+    var cartaUrl = "";
+    try { cartaUrl = new URL("carta.html", location.href).href; } catch(e){ cartaUrl = ""; }
+    if(cartaUrl && /^(https?|file):/i.test(cartaUrl)){
+      var linkRow = document.createElement("div");
+      linkRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px";
+      var btnCopiarCarta = document.createElement("button");
+      btnCopiarCarta.type = "button";
+      btnCopiarCarta.className = "btn btn-sm";
+      btnCopiarCarta.textContent = "🔗 Copiar enlace de la carta";
+      btnCopiarCarta.addEventListener("click", function(){
+        var ok = function(){ showToast("Enlace de la carta copiado. Pégalo en WhatsApp.", 3500); };
+        var fallback = function(){ window.prompt("Copia este enlace (Ctrl+C) y pégalo en WhatsApp:", cartaUrl); };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(cartaUrl).then(ok, fallback);
+          } else { fallback(); }
+        }catch(e){ fallback(); }
+      });
+      var aAbrirCarta = document.createElement("a");
+      aAbrirCarta.className = "btn btn-sm";
+      aAbrirCarta.textContent = "👁 Abrir carta";
+      aAbrirCarta.href = cartaUrl;
+      aAbrirCarta.target = "_blank";
+      aAbrirCarta.rel = "noopener";
+      aAbrirCarta.style.textDecoration = "none";
+      linkRow.appendChild(btnCopiarCarta);
+      linkRow.appendChild(aAbrirCarta);
+      body.appendChild(linkRow);
+    }
 
     // --- Barra de guardado (declarada acá arriba porque refreshPendingBar() la usan los
     // controles de abajo; se agrega al DOM al final, fuera del body que hace scroll). ---
@@ -11163,19 +11250,111 @@ var TRIPLES = [
     var R = dashConsolidar(fecha, fecha, "todo");
     return (R.prods || []).filter(function(p){ return p.clase !== "otros_dup"; });
   }
+
+  // ---- Productos que solo viven en Metas (jugos, batidos, frozen, sándwiches, cafés...) -----------
+  // nov-2026, Jessica: "me falta jugos, batidos, frozen, cafés, sándwich -- esa información la tienes
+  // en las Metas". Son "productos virtuales" del Reporte por producto: se leen directo de
+  // STATE.days[fecha].metas (SOLO LECTURA, nada se guarda ni se cambia en Metas). Clave:
+  // "M|categoría|subcolumna|ítem" -- subcolumna "*" = todas, ítem "*" = toda la categoría.
+  // Un turno sin datos de Metas sigue siendo "—" (pendiente), nunca 0; no se inventa producción
+  // ni saldo (Metas solo guarda ventas).
+  var DASH_META_GRUPOS = { jugos: "Jugos", batidos: "Batidos", frozen: "Frozen", sanguches: "Sándwiches",
+    cafes: "Cafés", dulces: "Dulces y postres (Metas)", saludables: "Panes saludables (Metas)", empanadas: "Empanadas (Metas)" };
+  var DASH_META_SUBNOM = { jugos: ["Jugo", "Jugos"], batidos: ["Batido", "Batidos"], frozen: ["Frozen", "Frozen"] };
+  function dashMetaCat(catKey){ return METAS_CATEGORIAS.filter(function(c){ return c.key === catKey; })[0] || null; }
+  function dashMetaDesc(key){
+    var pt = String(key).split("|");
+    if(pt[0] !== "M" || pt.length !== 4) return null;
+    var cat = dashMetaCat(pt[1]);
+    if(!cat) return null;
+    var sub = pt[2], idx = pt[3];
+    if(sub !== "*" && !cat.subcols.some(function(sc){ return sc.key === sub; })) return null;
+    var item = null;
+    if(idx !== "*"){ item = cat.items[+idx]; if(item === undefined || String(+idx) !== idx) return null; }
+    var subLbl = null;
+    if(sub !== "*") subLbl = cat.subcols.filter(function(sc){ return sc.key === sub; })[0].label;
+    var nombre, grupo;
+    if(cat.key === "frutas"){
+      grupo = sub === "*" ? "jugos" : sub;
+      nombre = item ? (item.toLowerCase().indexOf(DASH_META_SUBNOM[sub][0].toLowerCase()) === 0 ? item : item + " · " + DASH_META_SUBNOM[sub][0]) : "Total " + (sub === "*" ? "Jugos, batidos y frozen" : DASH_META_SUBNOM[sub][1]);
+    } else if(cat.key === "sanguches"){
+      grupo = "sanguches";
+      nombre = item ? item : (sub === "*" ? "Total sándwiches" : "Sándwiches · " + subLbl);
+    } else {
+      grupo = cat.key;
+      nombre = item ? item : "Total " + cat.label.toLowerCase();
+    }
+    return { key: key, cat: cat.key, sub: sub, idx: idx, nombre: nombre, grupo: grupo, esTotal: !item };
+  }
+  // Lista de opciones de Metas para el selector: solo lo que NO aparece ya como producto de Panes
+  // (los enlazados Metas<->Arqueo ya salen en "Panes y pastelería" con la venta de Metas).
+  function dashProdOpcionesMetas(prods){
+    var yaEstan = {};
+    (prods || []).forEach(function(p){ if(p.clase === "metas" && p.metas) yaEstan[p.metas.cat + "|" + p.metas.idx] = true; });
+    var out = [];
+    function add(cat, sub, idx){ var d = dashMetaDesc("M|" + cat + "|" + sub + "|" + idx); if(d) out.push(d); }
+    // Jugos / Batidos / Frozen: un total por tipo + cada fruta que tiene código para ese tipo
+    var fr = dashMetaCat("frutas"), frLinks = METAS_ITEM_LINKS.frutas || {};
+    fr.subcols.forEach(function(sc, si){
+      add("frutas", sc.key, "*");
+      fr.items.forEach(function(it, i){
+        var l = frLinks[it];
+        if(l && l.codes && l.codes[si] !== null && l.codes[si] !== undefined) add("frutas", sc.key, String(i));
+      });
+    });
+    // Sándwiches: total, total por tamaño y cada producto (todos los tamaños)
+    var sa = dashMetaCat("sanguches");
+    add("sanguches", "*", "*");
+    sa.subcols.forEach(function(sc){ add("sanguches", sc.key, "*"); });
+    sa.items.forEach(function(it, i){ add("sanguches", "*", String(i)); });
+    // Cafés, y el resto de Metas que no tiene su equivalente en Panes
+    ["cafes", "dulces", "saludables", "empanadas"].forEach(function(ck){
+      var cat = dashMetaCat(ck), extra = [];
+      cat.items.forEach(function(it, i){ if(!yaEstan[ck + "|" + i]) extra.push(String(i)); });
+      if(ck !== "cafes" && !extra.length) return;
+      add(ck, "*", "*");
+      extra.forEach(function(i){ add(ck, "*", i); });
+    });
+    return out;
+  }
+  // Venta de un "producto de Metas" en un día y turno (null = ese turno no tiene datos de Metas).
+  function dashMetaVentaDia(d, day, sh){
+    if(!day || !dashMetasConDatos(day, sh)) return null;
+    var cat = dashMetaCat(d.cat);
+    var sec = day.metas && day.metas[d.cat];
+    var arr = (sec && sec[sh]) || [];
+    var t = 0;
+    arr.forEach(function(row, i){
+      if(!row || (d.idx !== "*" && String(i) !== d.idx)) return;
+      cat.subcols.forEach(function(sc){
+        if(d.sub !== "*" && sc.key !== d.sub) return;
+        var v = num(row[sc.key]);
+        if(v > 0) t += v;
+      });
+    });
+    return t;
+  }
   function dashProdCalcular(key, desde, hasta){
     var fechas = produccionFechasEnRango(desde, hasta);
     var out = { key: key, desde: desde, hasta: hasta, filas: [], am: 0, pm: 0, total: 0, hayAm: false, hayPm: false, diasConDato: 0,
       kg: false, nombre: "", tab: "", prod: null, saldo: null, truncado: false, lote: false };
     if(fechas.length > DASH_PROD_MAXDIAS){ fechas = fechas.slice(fechas.length - DASH_PROD_MAXDIAS); out.truncado = true; out.desde = fechas[0]; }
     out.dias = fechas.length;
+    var vd = dashMetaDesc(key);
+    if(vd){ out.virtual = true; out.nombre = vd.nombre; out.tab = "metas"; out.prod = null; out.saldo = null; }
     fechas.forEach(function(date){
-      var R = dashConsolidar(date, date, "todo");
-      var p = null;
-      (R.prods || []).forEach(function(x){ if(dashProdKey(x) === key) p = x; });
-      if(!p){ out.filas.push({ fecha: date, am: null, pm: null, t: null }); return; }
-      out.nombre = p.name; out.tab = p.tab; out.kg = !!p.kg; out.lote = !!p.lote;
-      var am = p.ven.am, pm = p.ven.pm;
+      var p = null, am, pm;
+      if(vd){
+        var dayV = STATE.days[date];
+        am = dashMetaVentaDia(vd, dayV, "am"); pm = dashMetaVentaDia(vd, dayV, "pm");
+        if(am === null && pm === null){ out.filas.push({ fecha: date, am: null, pm: null, t: null }); return; }
+      } else {
+        var R = dashConsolidar(date, date, "todo");
+        (R.prods || []).forEach(function(x){ if(dashProdKey(x) === key) p = x; });
+        if(!p){ out.filas.push({ fecha: date, am: null, pm: null, t: null }); return; }
+        out.nombre = p.name; out.tab = p.tab; out.kg = !!p.kg; out.lote = !!p.lote;
+        am = p.ven.am; pm = p.ven.pm;
+      }
       var t = (am === null && pm === null) ? null : (am || 0) + (pm || 0);
       if(am !== null){ out.am += am; out.hayAm = true; }
       if(pm !== null){ out.pm += pm; out.hayPm = true; }
@@ -11197,6 +11376,7 @@ var TRIPLES = [
     out.max = maxV === null ? null : { v: maxV, fecha: maxF };
     out.ultVar = null;
     for(var i = out.filas.length - 1; i >= 0; i--){ if(out.filas[i].v !== null){ out.ultVar = { v: out.filas[i].v, fecha: out.filas[i].fecha }; break; } }
+    if(vd) return out; // Metas solo guarda ventas: no hay producción ni saldo que mostrar
     // Producido y último saldo del período completo (solo para dar contexto)
     var R2 = dashConsolidar(out.desde, hasta, "todo");
     var p2 = null;
@@ -11308,7 +11488,8 @@ var TRIPLES = [
     wrap.appendChild(head);
 
     var opts = dashProdOpciones(dashProd.hasta);
-    if(!dashProd.key || !opts.some(function(p){ return dashProdKey(p) === dashProd.key; })){
+    var optsMetas = dashProdOpcionesMetas(opts);
+    if(!dashProd.key || !(opts.some(function(p){ return dashProdKey(p) === dashProd.key; }) || optsMetas.some(function(d){ return d.key === dashProd.key; }))){
       // por defecto: el producto más vendido del período
       var Rr = dashConsolidar(dashProd.desde, dashProd.hasta, "todo");
       var top = Rr.pan && Rr.pan.filas[0] ? Rr.pan.filas[0].p : (opts[0] || null);
@@ -11328,6 +11509,19 @@ var TRIPLES = [
         grp.appendChild(o);
       });
       if(lista.length) s.appendChild(grp);
+    });
+    Object.keys(DASH_META_GRUPOS).forEach(function(gk){
+      var lista = optsMetas.filter(function(d){ return d.grupo === gk; });
+      if(!lista.length) return;
+      var grp = document.createElement("optgroup"); grp.label = DASH_META_GRUPOS[gk];
+      lista.forEach(function(d){
+        var o = document.createElement("option"); o.value = d.key;
+        // dentro de su grupo basta el nombre de la fruta/producto; los totales llevan su nombre completo
+        o.textContent = d.esTotal ? productoDisplay(d.nombre) : productoDisplay(d.nombre.split(" · ")[0]);
+        if(o.value === dashProd.key) o.selected = true;
+        grp.appendChild(o);
+      });
+      s.appendChild(grp);
     });
     s.addEventListener("change", function(){ dashProd.key = s.value; renderPanel(); });
     sel.appendChild(s);
@@ -11406,6 +11600,7 @@ var TRIPLES = [
     if(r.prod !== null && r.prod !== undefined) ctx.push("Producido en el período: <strong>" + fmt(r.prod) + "</strong> " + (r.kg ? "kg" : "unid."));
     if(r.saldo !== null && r.saldo !== undefined) ctx.push("Último saldo contado: <strong>" + fmt(r.saldo) + "</strong>");
     if(ctx.length) card.appendChild(dashEl("div", "dg-mute", ctx.join(" · ")));
+    if(r.virtual) card.appendChild(dashEl("div", "dg-mute", "Producto de Metas: solo registra ventas, por eso no hay producción ni saldo."));
     card.appendChild(dashEl("div", "dg-mute", "“—” = turno o día sin datos (pendiente), no es 0. La tendencia compara con el día anterior solo si los dos tienen los mismos turnos registrados. La venta sale de Metas o del conteo físico de Arqueo, una sola fuente por producto."));
     var ex = dashEl("div", "dgp-ex");
     var be = dashEl("button", "btn", "Descargar Excel"); be.type = "button";
@@ -11417,6 +11612,219 @@ var TRIPLES = [
   }
 
 
+  // ---- Productos más vendidos (nov-2026) ------------------------------------------------------
+  // Jessica: "cuántos sándwiches de chicharrón se vendieron, cuántos jugos de fresa... y así ver
+  // cuál es el producto más vendido". Ranking de TODOS los productos (Arqueo + Metas, uno por
+  // uno) en el período elegido. SOLO LECTURA. Una sola fuente por producto (nunca se suma dos
+  // veces la misma venta); los "por confirmar" quedan fuera, igual que en el total del Resumen;
+  // kilos y unidades nunca se mezclan (los kilos van en su propia lista).
+  var dashRank = { grupo: "todos", top: 10 };
+  var DASH_RANK_MAXDIAS = 366;
+  function dashRankCalcular(desde, hasta){
+    var fechas = produccionFechasEnRango(desde, hasta);
+    var out = { desde: desde, hasta: hasta, filas: [], kgFilas: [], excluidos: 0, truncado: false, diasConDatos: 0 };
+    if(fechas.length > DASH_RANK_MAXDIAS){ fechas = fechas.slice(fechas.length - DASH_RANK_MAXDIAS); out.truncado = true; out.desde = fechas[0]; }
+    var R = dashConsolidar(out.desde, hasta, "todo");
+    out.diasConDatos = R.diasConDatos;
+    var prods = (R.prods || []).filter(function(p){ return p.clase !== "otros_dup"; });
+    prods.forEach(function(p){
+      if(p.clase === "confirmar" || p.clase === "otros_revisar"){ if(((p.ven.am || 0) + (p.ven.pm || 0)) > 0) out.excluidos++; return; }
+      if(p.ven.am === null && p.ven.pm === null) return;
+      var t = (p.ven.am !== null ? p.ven.am : 0) + (p.ven.pm !== null ? p.ven.pm : 0);
+      if(!(t > 0)) return;
+      var fila = { key: dashProdKey(p), nombre: p.name, grupo: DASH_PROD_TABS[p.tab] || p.tab, total: t, kg: !!p.kg };
+      (p.kg ? out.kgFilas : out.filas).push(fila);
+    });
+    dashProdOpcionesMetas(prods).forEach(function(d){
+      if(d.esTotal) return;
+      var am = 0, pm = 0, hay = false;
+      fechas.forEach(function(date){
+        var day = STATE.days[date];
+        var a = dashMetaVentaDia(d, day, "am"), b = dashMetaVentaDia(d, day, "pm");
+        if(a !== null){ am += a; hay = true; }
+        if(b !== null){ pm += b; hay = true; }
+      });
+      if(!hay || !(am + pm > 0)) return;
+      out.filas.push({ key: d.key, nombre: d.nombre, grupo: DASH_META_GRUPOS[d.grupo] || d.grupo, total: am + pm, kg: false });
+    });
+    function cmp(a, b){ return (b.total - a.total) || productoDisplay(a.nombre).localeCompare(productoDisplay(b.nombre)); }
+    out.filas.sort(cmp); out.kgFilas.sort(cmp);
+    var gs = [];
+    out.filas.forEach(function(f){ if(gs.indexOf(f.grupo) === -1) gs.push(f.grupo); });
+    out.grupos = gs;
+    return out;
+  }
+  function dashRankFiltrar(rk){
+    var lista = rk.filas.filter(function(f){ return dashRank.grupo === "todos" || f.grupo === dashRank.grupo; });
+    var total = 0; lista.forEach(function(f){ total += f.total; });
+    return { lista: lista, total: total, kg: rk.kgFilas.filter(function(f){ return dashRank.grupo === "todos" || f.grupo === dashRank.grupo; }) };
+  }
+  function dashRankExportar(rk){
+    try{
+      var fl = dashRankFiltrar(rk);
+      var filas = [["Posición", "Producto", "Categoría", "Unidades vendidas", "% del total"]];
+      fl.lista.forEach(function(f, i){ filas.push([i + 1, productoDisplay(f.nombre), f.grupo, f.total, fl.total ? Math.round(f.total / fl.total * 1000) / 10 : ""]); });
+      var ws = XLSX.utils.aoa_to_sheet(filas);
+      ws["!cols"] = [{ wch: 9 }, { wch: 36 }, { wch: 26 }, { wch: 16 }, { wch: 12 }];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Más vendidos");
+      if(fl.kg.length){
+        var k = [["Producto (al peso)", "Categoría", "Kilos vendidos"]];
+        fl.kg.forEach(function(f){ k.push([productoDisplay(f.nombre), f.grupo, f.total]); });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(k), "Al peso (kg)");
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Carmelitas -- Productos más vendidos"], ["Período", rk.desde + " a " + rk.hasta],
+        ["Categoría", dashRank.grupo === "todos" ? "Todas" : dashRank.grupo],
+        ["Nota", "Una sola fuente por producto (Metas o conteo físico de Arqueo). Unidades y kilos no se suman. Los productos por confirmar no se incluyen."],
+        ["Generado el", new Date().toISOString()]]), "Info");
+      XLSX.writeFile(wb, "mas-vendidos-" + rk.desde + "_" + rk.hasta + ".xlsx");
+      showToast("Ranking exportado.");
+    }catch(err){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
+  }
+  function dashImprimirHTMLRanking(rk){
+    var fl = dashRankFiltrar(rk);
+    var lista = dashRank.top > 0 ? fl.lista.slice(0, dashRank.top) : fl.lista;
+    var h = "<h1>" + esc(STATE.meta.businessName || "Arqueo Diario") + "</h1>";
+    h += '<div class="print-sub">Dashboard Gerencial -- Productos más vendidos &middot; ' + dashFechaLarga(rk.desde) + " al " + dashFechaLarga(rk.hasta) + " &middot; " + esc(dashRank.grupo === "todos" ? "Todas las categorías" : dashRank.grupo) + "</div>";
+    h += '<div class="print-summary">' + (fl.lista[0] ? "Más vendido: " + esc(productoDisplay(fl.lista[0].nombre)) + " (" + fmt(fl.lista[0].total) + " und.)" : "Sin ventas en este período") +
+      " &nbsp;&middot;&nbsp; Productos con ventas: " + fl.lista.length + " &nbsp;&middot;&nbsp; Total: " + fmt(fl.total) + " und.</div>";
+    h += "<table><thead><tr><th>#</th><th>Producto</th><th>Categoría</th><th>Unidades</th><th>%</th></tr></thead><tbody>";
+    lista.forEach(function(f, i){ h += "<tr><td>" + (i + 1) + "</td><td>" + esc(productoDisplay(f.nombre)) + "</td><td>" + esc(f.grupo) + "</td><td><strong>" + fmt(f.total) + "</strong></td><td>" + (fl.total ? (Math.round(f.total / fl.total * 1000) / 10) + "%" : "—") + "</td></tr>"; });
+    h += '</tbody><tfoot><tr class="metas-total-row"><td></td><td>Total (' + fl.lista.length + " productos)</td><td></td><td>" + fmt(fl.total) + "</td><td></td></tr></tfoot></table>";
+    if(fl.kg.length){
+      h += "<table><thead><tr><th>Al peso</th><th>Categoría</th><th>Kilos</th></tr></thead><tbody>";
+      fl.kg.forEach(function(f){ h += "<tr><td>" + esc(productoDisplay(f.nombre)) + "</td><td>" + esc(f.grupo) + "</td><td>" + fmt(f.total) + " kg</td></tr>"; });
+      h += "</tbody></table>";
+    }
+    h += '<div class="meta-line">Una sola fuente de venta por producto (Metas o conteo físico de Arqueo). Unidades y kilos no se suman entre sí. Los productos por confirmar no se incluyen.</div>';
+    h += '<div class="print-footer">Generado ' + esc(new Date().toLocaleString("es-PE", { timeZone: "America/Lima" })) + "</div>";
+    return h;
+  }
+  function buildDashboardRanking(){
+    var hoy = todayISO();
+    if(!dashProd.hasta) dashProd.hasta = hoy;
+    if(!dashProd.desde) dashProd.desde = dashProd.hasta.slice(0, 7) + "-01";
+    var wrap = dashEl("div", "dg");
+    var head = dashEl("div", "dg-head");
+    head.appendChild(dashEl("div", "dg-eyebrow", "Carmelitas Pan · Gerencia"));
+    head.appendChild(dashEl("h2", "dg-title", "Productos más vendidos"));
+    head.appendChild(dashEl("div", "dg-range", "Ranking de todos los productos en el período"));
+    wrap.appendChild(head);
+
+    var rk = dashRankCalcular(dashProd.desde, dashProd.hasta);
+    if(dashRank.grupo !== "todos" && rk.grupos.indexOf(dashRank.grupo) === -1 && !rk.kgFilas.some(function(f){ return f.grupo === dashRank.grupo; })) dashRank.grupo = "todos";
+
+    var ctl = dashEl("div", "dgp-card");
+    var fe = dashEl("div", "dgp-fechas");
+    function campo(id, etiqueta, valor, cb){
+      var d = document.createElement("div");
+      var l = dashEl("label", "dgp-lbl", etiqueta); l.setAttribute("for", id);
+      var i = document.createElement("input"); i.type = "date"; i.id = id; i.name = id; i.value = valor;
+      i.addEventListener("change", function(){ if(i.value) cb(i.value); });
+      d.appendChild(l); d.appendChild(i); return d;
+    }
+    fe.appendChild(campo("dgr-desde", "Desde", dashProd.desde, function(v){ dashProd.desde = v; if(dashProd.hasta < v) dashProd.hasta = v; renderPanel(); }));
+    fe.appendChild(campo("dgr-hasta", "Hasta", dashProd.hasta, function(v){ dashProd.hasta = v; if(dashProd.desde > v) dashProd.desde = v; renderPanel(); }));
+    ctl.appendChild(fe);
+    var rap = dashEl("div", "dgp-rap");
+    [["Hoy", function(){ return [hoy, hoy]; }],
+     ["Últimos 7 días", function(){ return [dashSumarDias(hoy, -6), hoy]; }],
+     ["Este mes", function(){ return [hoy.slice(0, 7) + "-01", hoy]; }],
+     ["Últimos 30 días", function(){ return [dashSumarDias(hoy, -29), hoy]; }],
+     ["Mes pasado", function(){ var d = new Date(+hoy.slice(0, 4), +hoy.slice(5, 7) - 2, 1, 12); var y = d.getFullYear(), m = ("0" + (d.getMonth() + 1)).slice(-2);
+       var ult = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12).getDate(); return [y + "-" + m + "-01", y + "-" + m + "-" + ("0" + ult).slice(-2)]; }]
+    ].forEach(function(o){
+      var b = dashEl("button", "", o[0]); b.type = "button";
+      b.addEventListener("click", function(){ var r = o[1](); dashProd.desde = r[0]; dashProd.hasta = r[1]; renderPanel(); });
+      rap.appendChild(b);
+    });
+    ctl.appendChild(rap);
+    var fila2 = dashEl("div", "dgr-ctl");
+    var dCat = document.createElement("div");
+    var lc = dashEl("label", "dgp-lbl", "Categoría"); lc.setAttribute("for", "dgr-cat");
+    var sc = document.createElement("select"); sc.id = "dgr-cat"; sc.name = "dgr-cat"; sc.className = "dgp-sel";
+    var cats = rk.grupos.slice();
+    rk.kgFilas.forEach(function(f){ if(cats.indexOf(f.grupo) === -1) cats.push(f.grupo); });
+    [["todos", "Todas las categorías"]].concat(cats.map(function(g){ return [g, g]; })).forEach(function(o){
+      var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; if(o[0] === dashRank.grupo) op.selected = true; sc.appendChild(op);
+    });
+    sc.addEventListener("change", function(){ dashRank.grupo = sc.value; renderPanel(); });
+    dCat.appendChild(lc); dCat.appendChild(sc);
+    fila2.appendChild(dCat);
+    var dTop = document.createElement("div");
+    dTop.appendChild(dashEl("label", "dgp-lbl", "Mostrar"));
+    var tg = dashEl("div", "dgp-tg");
+    [[10, "Top 10"], [20, "Top 20"], [0, "Todos"]].forEach(function(o){
+      var b = dashEl("button", dashRank.top === o[0] ? "on" : "", o[1]); b.type = "button";
+      b.addEventListener("click", function(){ dashRank.top = o[0]; renderPanel(); });
+      tg.appendChild(b);
+    });
+    dTop.appendChild(tg);
+    fila2.appendChild(dTop);
+    ctl.appendChild(fila2);
+    wrap.appendChild(ctl);
+
+    var fl = dashRankFiltrar(rk);
+    if(!fl.lista.length && !fl.kg.length){
+      var vacio = dashEl("div", "dgp-card");
+      vacio.appendChild(dashEl("div", "dg-vacio", "Sin ventas registradas en este período."));
+      wrap.appendChild(vacio);
+      return wrap;
+    }
+    if(fl.lista.length){
+      var top1 = fl.lista[0];
+      wrap.appendChild(dashEl("div", "dgr-top", '<div class="m">🏆</div><div><div class="t">Producto más vendido' + (dashRank.grupo === "todos" ? "" : " · " + esc(dashRank.grupo)) + '</div><div class="n">' + esc(productoDisplay(top1.nombre)) +
+        '</div><div class="v">' + fmt(top1.total) + " unidades · " + dashFechaLarga(rk.desde) + " al " + dashFechaLarga(rk.hasta) + "</div></div>"));
+    }
+    var card = dashEl("div", "dgp-card");
+    var lista = dashRank.top > 0 ? fl.lista.slice(0, dashRank.top) : fl.lista;
+    if(fl.lista.length){
+      card.appendChild(dashEl("h3", "dgp-h3", "Ranking por unidades vendidas"));
+      card.appendChild(dashEl("div", "dg-mute", "Toca un producto para ver su reporte día por día. " + fl.lista.length + " productos con ventas · " + fmt(fl.total) + " unidades en total."));
+      var tb = document.createElement("table"); tb.className = "dgr-tbl";
+      tb.innerHTML = "<thead><tr><th>#</th><th>Producto</th><th>Unid.</th><th>%</th></tr></thead>";
+      var tbody = document.createElement("tbody");
+      var maxV = fl.lista[0].total || 1;
+      lista.forEach(function(f, i){
+        var tr = document.createElement("tr"); tr.className = "go";
+        var td1 = dashEl("td", "pos", String(i + 1));
+        var td2 = document.createElement("td");
+        var nm = dashEl("button", "nm", esc(productoDisplay(f.nombre))); nm.type = "button";
+        td2.appendChild(nm);
+        td2.appendChild(dashEl("span", "cat", esc(f.grupo)));
+        td2.appendChild(dashEl("div", "dgr-bar", '<i style="width:' + Math.max(2, Math.round(f.total / maxV * 100)) + '%"></i>'));
+        var td3 = dashEl("td", "", "<strong>" + fmt(f.total) + "</strong>");
+        var td4 = dashEl("td", "", fl.total ? (Math.round(f.total / fl.total * 1000) / 10) + "%" : "—");
+        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+        var ir = function(){ dashProd.key = f.key; dashVista = "producto"; renderPanel(); };
+        tr.addEventListener("click", ir);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      var sc2 = dashEl("div", "dgp-sc"); sc2.appendChild(tb);
+      card.appendChild(sc2);
+      if(fl.lista.length > lista.length) card.appendChild(dashEl("div", "dg-mute", "Se muestran " + lista.length + " de " + fl.lista.length + ". Elige “Todos” para verlos completos."));
+    }
+    if(fl.kg.length){
+      card.appendChild(dashEl("h3", "dgp-h3", "Productos al peso (kilos, aparte)"));
+      var tk = document.createElement("table"); tk.className = "dgr-tbl";
+      var tkb = "<thead><tr><th></th><th>Producto</th><th>Kilos</th><th></th></tr></thead><tbody>";
+      fl.kg.forEach(function(f, i){ tkb += "<tr><td class=\"pos\">" + (i + 1) + "</td><td>" + esc(productoDisplay(f.nombre)) + "</td><td><strong>" + fmt(f.total) + "</strong> kg</td><td></td></tr>"; });
+      tk.innerHTML = tkb + "</tbody>";
+      var sc3 = dashEl("div", "dgp-sc"); sc3.appendChild(tk); card.appendChild(sc3);
+    }
+    var notas = "Una sola fuente por producto (Metas o conteo físico de Arqueo): nunca se suma dos veces la misma venta. Unidades y kilos no se mezclan." + (rk.excluidos ? " " + rk.excluidos + " producto(s) por confirmar no se incluyen (pueden ser la misma venta que ya está en Metas)." : "") +
+      (rk.truncado ? " Se muestran los últimos " + DASH_RANK_MAXDIAS + " días del rango." : "");
+    card.appendChild(dashEl("div", "dg-mute", esc(notas)));
+    var ex = dashEl("div", "dgp-ex");
+    var be = dashEl("button", "btn", "Descargar Excel"); be.type = "button";
+    be.addEventListener("click", function(){ dashRankExportar(rk); });
+    ex.appendChild(be);
+    card.appendChild(ex);
+    wrap.appendChild(card);
+    return wrap;
+  }
+
   // ---- Candado del Dashboard Gerencial: solo la administradora, con su PIN (nov-2026) ----
   // Mismo criterio que las herramientas de Historial: PIN administrativo (campo oculto), se vuelve
   // a cerrar al salir de la pestaña, con "Cerrar" o a los 10 minutos. Si todavía no existe ningún
@@ -11425,6 +11833,7 @@ var TRIPLES = [
   var dashAdminTimer = null;
   function dashAdminCerrar(){
     dashAdminAbierto = false;
+    pinSesionCerrar();
     if(dashAdminTimer){ clearTimeout(dashAdminTimer); dashAdminTimer = null; }
   }
   function dashAdminProgramarCierre(){
@@ -11519,7 +11928,13 @@ var TRIPLES = [
   function dashImprimirVista(){
     try{
       var html, titulo;
-      if(dashVista === "producto"){
+      if(dashVista === "ranking"){
+        if(!dashProd.hasta) dashProd.hasta = todayISO();
+        if(!dashProd.desde) dashProd.desde = dashProd.hasta.slice(0, 7) + "-01";
+        var rk = dashRankCalcular(dashProd.desde, dashProd.hasta);
+        html = dashImprimirHTMLRanking(rk);
+        titulo = "Mas vendidos " + rk.desde + "_" + rk.hasta;
+      } else if(dashVista === "producto"){
         if(!dashProd.key){ showToast("Elige un producto primero."); return; }
         var r = dashProdCalcular(dashProd.key, dashProd.desde, dashProd.hasta);
         html = dashImprimirHTMLProducto(r);
@@ -11546,7 +11961,7 @@ var TRIPLES = [
     }
     var fila = dashEl("div", "dgv-row");
     var vt = dashEl("div", "dgv");
-    [["resumen", "Resumen general"], ["producto", "Reportes de ventas"]].forEach(function(o){
+    [["resumen", "Resumen general"], ["producto", "Reportes de ventas"], ["ranking", "Más vendidos"]].forEach(function(o){
       var b = dashEl("button", dashVista === o[0] ? "on" : "", o[1]); b.type = "button";
       b.addEventListener("click", function(){ dashVista = o[0]; renderPanel(); });
       vt.appendChild(b);
@@ -11564,7 +11979,7 @@ var TRIPLES = [
     }
     fila.appendChild(acc);
     wrap.appendChild(fila);
-    wrap.appendChild(dashVista === "producto" ? buildDashboardProducto() : buildDashboardPremium());
+    wrap.appendChild(dashVista === "producto" ? buildDashboardProducto() : (dashVista === "ranking" ? buildDashboardRanking() : buildDashboardPremium()));
     // El lote de taller (Empanada de carne) se carga en segundo plano; el dashboard no espera por él.
     if(PRODUCCION_MOVIMIENTOS === null && !PRODUCCION_MOVIMIENTOS_ERROR && !produccionCargando && db){
       produccionCargarMovimientos().then(function(){ if(currentTab === "controlprod") renderPanel(); }).catch(function(){ if(currentTab === "controlprod") renderPanel(); });
@@ -25395,6 +25810,8 @@ var TRIPLES = [
         if(currentTab === "historial" && destino !== "historial" && !(fotosMigrando || arqueoMigrando || respaldoDescargando)) historialAdminCerrar();
         // Igual con el Dashboard Gerencial: al salir de la pestaña vuelve a quedar con candado.
         if(currentTab === "controlprod" && destino !== "controlprod") dashAdminCerrar();
+        // El PIN recordado también se olvida al cambiar de pestaña (ver pinSesionVigente).
+        if(destino !== currentTab) pinSesionCerrar();
         currentTab = destino; renderAll();
       });
     });
