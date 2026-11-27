@@ -6654,7 +6654,7 @@ var TRIPLES = [
   // muestra el PIN en pantalla). Valida contra los hashes de config/adminAuth, igual que
   // pedirPinAdministrativoYEjecutar, y deja recordado el responsable para no pedirlo de nuevo en
   // los botones de adentro.
-  function pedirPinAdminOculto(onOk, mensaje){
+  function pedirPinAdminOculto(onOk, mensaje, etiquetaBoton){
     if(despachoPinAbierto) return;
     if(!adminAuthDisponible()){ alert("Este navegador no admite la validación segura de PIN. Prueba desde Chrome o Safari actualizados."); return; }
     if(ADMIN_AUTH_ERROR){ showToast("No se pudo leer la configuración de PINs. Revisa tu conexión e intenta de nuevo.", 5000); return; }
@@ -6683,7 +6683,7 @@ var TRIPLES = [
     bCancel.type = "button"; bCancel.textContent = "Cancelar"; bCancel.className = "btn btn-sm admin-pin-cancel";
     bCancel.style.cssText = "flex:1;padding:12px;font-size:15px;";
     var bOk = document.createElement("button");
-    bOk.type = "button"; bOk.textContent = "Abrir"; bOk.className = "btn btn-sm btn-primary admin-pin-ok";
+    bOk.type = "button"; bOk.textContent = etiquetaBoton || "Abrir"; bOk.className = "btn btn-sm btn-primary admin-pin-ok";
     bOk.style.cssText = "flex:1;padding:12px;font-size:15px;font-weight:700;";
     row.appendChild(bCancel); row.appendChild(bOk);
     box.appendChild(h); box.appendChild(sub); box.appendChild(inp); box.appendChild(err); box.appendChild(row);
@@ -7330,6 +7330,10 @@ var TRIPLES = [
       // S/0.00). La hoja de conteo diario del Arqueo (que usa este mismo nombre por posición,
       // NO por este listado) no se toca para nada.
       if(aliasMap.hasOwnProperty(key)) return;
+      // nov-2026: el Arqueo cuenta "Panetón"; en Lista de Precios/Data System el suelto se llama
+      // "Panetón x Unid". Si ese nombre oficial existe y está activo, se muestra SOLO ese (no dos
+      // veces el mismo panetón, uno de ellos sin precio).
+      if(key === "panetón" && CATALOGO_PRODUCTOS && CATALOGO_PRODUCTOS["panetón x unid"] && CATALOGO_PRODUCTOS["panetón x unid"].activo !== false) return;
       if(!seen[key]){ seen[key] = true; names.push(name); }
     });
     PEDIDO_PRECIO_SEED.forEach(function(item){
@@ -7340,6 +7344,22 @@ var TRIPLES = [
       // buscando por normalizePrecioKey (minúscula), así que esto no cambia ningún match.
       if(!seen[key]){ seen[key] = true; names.push(productoDisplay(item.n)); }
     });
+    // nov-2026, Jessica ("en Pedidos no figuran las dos opciones de Panetón"): lo que se agrega en
+    // Lista de Precios (catalogoProductos) y no existe en el Arqueo ni en la lista vieja nunca
+    // llegaba a Pedidos -- Mozos sí lo veía, Pedidos no. Ahora se suman también los productos
+    // ACTIVOS de Lista de Precios. Va DESPUÉS de los dos bucles de arriba a propósito: lo que ya
+    // aparecía conserva su nombre de siempre, y los excluidos/ocultos siguen ocultos (ya están en
+    // "seen"). Su precio sale de la misma Lista de Precios (getPrecioFor), fijo y de solo lectura.
+    if(CATALOGO_PRODUCTOS){
+      Object.keys(CATALOGO_PRODUCTOS).forEach(function(id){
+        var cp = CATALOGO_PRODUCTOS[id];
+        if(!cp || !cp.nombre || cp.activo === false) return;
+        var ck = normalizePrecioKey(cp.nombre);
+        if(!ck || seen[ck] || aliasMap.hasOwnProperty(ck)) return;
+        seen[ck] = true;
+        names.push(productoDisplay(cp.nombre));
+      });
+    }
     names.sort();
     return names;
   }
@@ -7541,13 +7561,13 @@ var TRIPLES = [
   // protección real sigue siendo el hash validado contra ADMIN_AUTH en cada escritura.
   var listaPreciosSesionResponsable = "";
   // nov-2026, Jessica: "se quedó pegado mi PIN, entro a Lista de Precios y cambio el precio sin que
-  // me pida clave". Causa: el responsable validado una vez (en cualquier lugar: Dashboard,
-  // Historial, Lista de Precios...) quedaba recordado TODA la visita, sin vencimiento. Ahora el
-  // recuerdo dura solo 5 minutos desde el último uso, se borra al cambiar de pestaña y al cerrar
-  // el candado del Dashboard/Historial. Pasado ese tiempo vuelve a pedir el PIN.
+  // me pida clave" y luego "la 1ra vez me pidió el PIN, la 2da no". Causa: el responsable validado
+  // una vez quedaba recordado (toda la visita, luego 5 minutos). Ahora NO se recuerda nada:
+  // pedirPinAdministrativoYEjecutar pide el PIN en cada cambio. (Las funciones pinSesion* quedan
+  // por compatibilidad y ya no guardan el PIN.)
   var LISTA_PRECIOS_SESION_MS = 5 * 60 * 1000;
   var listaPreciosSesionVence = 0;
-  function pinSesionGuardar(nombre){ listaPreciosSesionResponsable = nombre; listaPreciosSesionVence = Date.now() + LISTA_PRECIOS_SESION_MS; }
+  function pinSesionGuardar(nombre){ /* ya no se recuerda el PIN: cada cambio lo pide de nuevo */ }
   function pinSesionCerrar(){ listaPreciosSesionResponsable = ""; listaPreciosSesionVence = 0; }
   function pinSesionVigente(){
     if(listaPreciosSesionResponsable && Date.now() < listaPreciosSesionVence){ listaPreciosSesionVence = Date.now() + LISTA_PRECIOS_SESION_MS; return listaPreciosSesionResponsable; }
@@ -7615,20 +7635,11 @@ var TRIPLES = [
   // ver mozosNombrePorPin) y lo valida antes de ejecutar nada. onOk(nombre) se llama solo si el
   // PIN fue correcto; si ya se validó antes en esta misma visita, no vuelve a preguntar.
   function pedirPinAdministrativoYEjecutar(onOk){
-    var vigente = pinSesionVigente();
-    if(vigente){ onOk(vigente); return; }
-    if(!adminAuthDisponible()){ alert("Este navegador no admite la validación segura de PIN. Prueba desde Chrome o Safari actualizados."); return; }
-    var pin = prompt("Escribe el PIN administrativo para confirmar este cambio:", "");
-    if(pin === null) return; // canceló
-    pin = pin.trim();
-    if(!pin){ showToast("Escribe el PIN administrativo."); return; }
-    adminAuthValidarPin(pin).then(function(nombre){
-      if(!nombre){ alert("PIN administrativo incorrecto. No se guardó ningún cambio."); return; }
-      pinSesionGuardar(nombre);
-      onOk(nombre);
-    }).catch(function(){
-      alert("No se pudo validar el PIN (revisa tu conexión). No se guardó ningún cambio.");
-    });
+    // nov-2026, Jessica ("la 1ra vez me pidió el PIN, la 2da no... ojo con eso"): cada cambio pide el
+    // PIN SIEMPRE, sin recordar el anterior. (Antes se recordaba toda la visita, y luego 5 minutos.)
+    // nov-2026, Jessica ("es lo mejor"): el PIN se escribe en el cuadro con el campo OCULTO (el
+    // mismo del Dashboard), ya no en el prompt() del navegador que mostraba los números.
+    pedirPinAdminOculto(onOk, "Escribe el PIN administrativo para confirmar este cambio.", "Confirmar");
   }
   // Primera vez que se usa el módulo en este negocio (config/adminAuth todavía no existe):
   // Jessica configura su propio PIN desde la app -- nunca me lo dice a mí ni queda en el código.
