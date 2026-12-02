@@ -10702,6 +10702,16 @@ var TRIPLES = [
   // Posible misma venta que los "Minis" de Metas (sándwiches) -- sin confirmar: se muestran en
   // la tabla pero quedan FUERA del total general hasta que Jessica confirme.
   var DASH_POR_CONFIRMAR = ["Mini Butifarra", "Mini Croissant de Jamón y Queso"];
+  // dic-2026, Jessica ("no me registra la venta de panetón en el dashboard pero en los reportes sí"):
+  // el Panetón de campaña no se cuenta como el pan de cada día (a veces llegan ingresos en la tarde
+  // sin anotarse y el conteo físico da negativo o queda pendiente). Para estos productos la venta
+  // del Dashboard es la de CAJA (reporte de ventas de Data System, ya con la promo x2 contada como
+  // 2) y el conteo físico solo sirve de control (Diferencia). Nunca se suman las dos fuentes.
+  var DASH_VENTA_CAJA = ["Panetón"];
+  function dashEsVentaCaja(nombre){
+    var n = normName(nombre);
+    return DASH_VENTA_CAJA.some(function(x){ return normName(x) === n; });
+  }
   var DASH_OTROS_PALABRAS = ["JUGO", "BATIDO", "FROZEN", "CAFE", "CAPUCCINO", "CAPPUCCINO", "ESPRESSO", "SANDWICH",
     "SANGUCHE", "LIMONADA", "MIXTO", "MUFFIN", "EMPANADA", "MIEL", "GALLETA", "FONDANT", "TARTA", "CROISSANT"];
 
@@ -10829,7 +10839,7 @@ var TRIPLES = [
         }
         prods.push({
           tab: tab, secKey: SECTIONS[tab].key, idx: idx, name: name, kg: !!mozosEsProductoAlPeso(name),
-          clase: clase, metas: enlace || null, lote: tab === "panes" && produccionEsLote(name),
+          clase: clase, metas: enlace || null, lote: tab === "panes" && produccionEsLote(name), porCaja: tab === "panes" && dashEsVentaCaja(name),
           ing: { am: 0, pm: 0 }, ven: { am: null, pm: null }, saldo: { am: null, pm: null },
           dif: { n: 0, neto: 0, hay: false }
         });
@@ -10885,11 +10895,14 @@ var TRIPLES = [
             if(!p.saldo[sh] || ord > p.saldo[sh].ord) p.saldo[sh] = { v: num(row.f), fecha: date, ord: ord };
           }
           var fis = dashVentaFisica(day, p.secKey, p.idx, sh);
-          if(fis !== null && fis < 0){ R.negativos++; fis = null; }
+          if(fis !== null && fis < 0){ if(!p.porCaja) R.negativos++; fis = null; }
           var v;
           if(p.clase === "metas"){
             // Venta = Metas (única fuente). Solo si ese turno tiene datos de Metas.
             v = mConDatos[sh] ? ((mItem[p.metas.cat][p.metas.idx] && dashMetasItemDia(day, p.metas, sh)) || 0) : null;
+          } else if(p.porCaja){
+            // Venta = Ventas Caja del turno (null = todavía no se importó el reporte de ese turno)
+            v = (row && row.vc !== null && row.vc !== undefined && num(row.vc) >= 0) ? num(row.vc) : null;
           } else {
             v = fis;
           }
@@ -10952,7 +10965,7 @@ var TRIPLES = [
       var ven = selSum(p.ven);
       var sd = saldoSel(p);
       var fila = { p: p, nombre: p.name, producido: prod, vendido: ven, saldo: sd ? sd.v : null, saldoFecha: sd ? sd.fecha : null,
-        difN: p.dif.n, difNeto: p.dif.neto, difHay: p.dif.hay, fuente: p.clase === "metas" ? "metas" : "arqueo", clase: p.clase, kg: p.kg, lote: p.lote };
+        difN: p.dif.n, difNeto: p.dif.neto, difHay: p.dif.hay, fuente: p.clase === "metas" ? "metas" : (p.porCaja ? "caja" : "arqueo"), clase: p.clase, kg: p.kg, lote: p.lote };
       var activo = prod > 0 || (ven !== null && ven > 0) || (sd && sd.v !== 0);
       if(!activo){ pan.ocultos++; return; }
       if(p.kg){
@@ -11059,6 +11072,7 @@ var TRIPLES = [
     return e;
   }
   function dashChipFuente(f){
+    if(f === "caja") return "<span class=\"dg-src dg-src-metas\" title=\"Venta tomada de Ventas Caja (reporte de ventas de Data System)\">Caja</span>";
     return f === "metas" ? "<span class=\"dg-src dg-src-metas\" title=\"Venta tomada de Metas (reporte de ventas por código)\">Metas</span>"
       : "<span class=\"dg-src dg-src-arq\" title=\"Venta tomada del conteo físico de Arqueo\">Arqueo</span>";
   }
@@ -11231,6 +11245,7 @@ var TRIPLES = [
     det.innerHTML = "<summary>Cómo se calcula cada número</summary>" +
       "<ul>" +
       "<li><strong>Una sola fuente por producto.</strong> Si el producto está en Metas y en Arqueo, la venta es la de Metas (reporte de ventas) y el conteo físico solo se usa para detectar diferencias. Nunca se suman las dos.</li>" +
+      "<li><strong>Panetón (campaña):</strong> su venta es la de caja (reporte de Data System, con la promo x2 contada como 2). El conteo físico solo se usa para detectar diferencias.</li>" +
       "<li><strong>Producción</strong> solo existe para Panadería: es el ingreso que ya se registra en Arqueo (más el lote de Empanada de carne). Jugos, batidos, cafés y sándwiches de Metas solo tienen ventas: no se inventa producción.</li>" +
       "<li><strong>Saldo</strong> = último Saldo Final contado en el período. Si no se contó, aparece “—”.</li>" +
       "<li><strong>Diferencia</strong> = venta de caja/Metas menos venta física. Positivo = más en caja que lo que salió del estante.</li>" +
