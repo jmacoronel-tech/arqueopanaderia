@@ -944,6 +944,78 @@
   .pw-wrap{ max-width:640px; margin:0 auto 1rem; }
   .pw-head-row{ display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.7rem; }
   .pw-cancel-link{ border:none; background:transparent; color:var(--ink-muted); font-size:.78rem; font-weight:600; cursor:pointer; padding:.3rem; font-family:inherit; }
+  .pw-generado-aviso{ background:#fff7e0; border:1px solid #e8c766; border-left:4px solid #c8922a; border-radius:10px; padding:.65rem .85rem; margin:0 0 .8rem; font-size:.88rem; color:var(--ink); }
+  .pw-generado-sub{ font-size:.8rem; color:var(--ink-muted); margin-top:.2rem; }
+  .pw-generado-lista{ margin:.4rem 0 0 1.1rem; padding:0; font-size:.8rem; color:#7a4b00; }
+  /* Req. 05 / 05.1: Campañas especiales y Agenda por horarios (mismos colores y componentes de siempre) */
+  .camp-sel-row{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.8rem 0 .9rem; }
+  .camp-camp-btn{ display:inline-flex; flex-direction:column; align-items:flex-start; border:1px solid var(--border); background:var(--surface-2); border-radius:12px; padding:.45rem .85rem; }
+  .camp-camp-btn.active{ border-color:transparent; }
+  .camp-camp-rango{ font-size:.7rem; font-weight:600; opacity:.8; }
+  .camp-form{ display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-end; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.8rem; margin:0 0 .9rem; }
+  .camp-form .field{ margin:0; min-width:160px; }
+  .camp-filtros{ margin-bottom:.9rem; }
+  .camp-chk{ display:flex; gap:.4rem; align-items:center; font-size:.84rem; color:var(--ink-soft); }
+  .camp-unit{ font-family:inherit; font-size:.8rem; font-weight:600; color:var(--ink-muted); }
+  .camp-sub-title{ font-weight:800; font-size:.92rem; color:var(--ink); margin:1.1rem 0 .45rem; }
+  .camp-cal{ display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:.55rem; }
+  .camp-dia{ display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.55rem .65rem; cursor:pointer; color:var(--ink); font:inherit; }
+  .camp-dia:hover{ border-color:var(--accent); }
+  .camp-dia.sel{ background:var(--accent-soft); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .camp-dia.hoy .camp-dia-nombre{ color:var(--accent); }
+  .camp-dia-nombre{ font-size:.74rem; font-weight:800; color:var(--ink-muted); }
+  .camp-dia-n{ font-family:"Fraunces", Georgia, serif; font-size:1.7rem; font-weight:700; line-height:1.05; }
+  .camp-dia.vacio .camp-dia-n{ color:var(--ink-muted); opacity:.55; }
+  .camp-dia-lbl{ font-size:.68rem; font-weight:700; color:var(--ink-muted); }
+  .camp-dia-extra{ font-size:.66rem; font-weight:700; color:var(--bad); min-height:.9rem; }
+  .camp-dia-panel{ margin-top:1.1rem; border-top:2px solid var(--border); padding-top:.9rem; }
+  .camp-dia-head{ display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; margin-bottom:.7rem; }
+  .camp-dia-head h3{ margin:0; font-size:1.15rem; }
+  .camp-dia-acciones{ display:flex; gap:.45rem; flex-wrap:wrap; }
+  .camp-tabs{ flex-wrap:wrap; border-radius:16px; margin-bottom:.8rem; }
+  .camp-info{ font-size:.8rem; color:var(--ink-muted); margin:.2rem 0 .7rem; }
+  .camp-vacio{ font-size:.86rem; color:var(--ink-muted); padding:.7rem .2rem; }
+  .camp-banda{ display:flex; gap:.8rem; align-items:baseline; background:var(--surface-2); border-radius:8px; padding:.35rem .7rem; margin:.7rem 0 .3rem; }
+  .camp-banda-h{ font-weight:800; font-size:.9rem; }
+  .camp-banda-n{ font-size:.76rem; color:var(--ink-muted); font-weight:600; }
+  .camp-banda-sin{ background:var(--bad-soft); }
+  .camp-hora-fila{ border-bottom:1px solid var(--border); }
+  .camp-hora-fila.concentrado{ background:rgba(171,119,67,.10); border-left:3px solid var(--accent); }
+  .camp-hora-btn{ display:flex; flex-wrap:wrap; gap:.3rem .9rem; align-items:center; width:100%; text-align:left; background:transparent; border:none; padding:.55rem .6rem; cursor:pointer; font:inherit; color:var(--ink); }
+  .camp-hora-t{ font-weight:800; min-width:84px; }
+  .camp-hora-c{ font-weight:700; }
+  .camp-hora-m{ font-size:.78rem; color:var(--ink-muted); }
+  .camp-hora-ver{ margin-left:auto; font-size:.76rem; font-weight:700; color:var(--accent); }
+  .camp-tag{ display:inline-block; font-size:.66rem; font-weight:800; padding:.05rem .45rem; border-radius:999px; background:var(--surface-2); color:var(--ink-soft); margin-left:.25rem; }
+  .camp-tag-conc{ background:var(--accent-soft); color:var(--accent); }
+  .camp-tag-camp{ background:var(--accent-soft); color:var(--accent); }
+  .camp-tag-warn{ display:block; white-space:normal; border-radius:8px; margin:.25rem 0 0; background:var(--bad-soft); color:var(--bad); }
+  .camp-tag-credito{ background:rgba(26,95,180,.12); color:#1a5fb4; }
+  .camp-sinhora{ color:var(--bad); font-weight:700; }
+  .camp-hora-cell{ white-space:nowrap; font-weight:700; }
+  .camp-fila-anulado td{ opacity:.6; }
+  table.camp-tabla td, table.camp-tabla th{ font-size:.8rem; }
+  /* Req. 04: Comprometido por fecha (periodo a elección) */
+  .comp-barra{ display:flex; flex-direction:column; gap:.6rem; margin:.5rem 0 .6rem; }
+  .comp-rapidos{ display:flex; flex-wrap:wrap; gap:.4rem; }
+  .comp-fechas{ display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; }
+  .comp-resumen{ font-size:.82rem; color:var(--ink-soft); font-weight:700; margin:.2rem 0 .5rem; }
+  .comp-acciones{ display:flex; gap:.45rem; flex-wrap:wrap; margin:0 0 .6rem; }
+  .comp-celda{ cursor:pointer; }
+  .comp-celda.vacia{ cursor:default; color:var(--ink-muted); font-weight:400; }
+  .comp-celda.sel{ outline:2px solid var(--accent); outline-offset:-2px; background:var(--accent-soft); }
+  .comp-pot{ color:var(--ink-muted); font-weight:600; }
+  .comp-aviso{ color:#9a6a00; font-weight:700; }
+  .comp-pot-total{ color:var(--ink-muted); }
+  .comp-detalle{ margin-top:1rem; border-top:2px solid var(--border); padding-top:.7rem; }
+  .comp-detalle h4{ margin:0 0 .5rem; font-size:.95rem; }
+  .comp-fila-pot td{ color:var(--ink-muted); font-style:italic; }
+  /* Req. 03: Pedidos tomados -- control comercial */
+  .tom-filtros{ margin:.9rem 0 .6rem; align-items:flex-end; }
+  .tom-filtros select, .tom-filtros input[type=date]{ padding:.5rem .6rem; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); font-family:inherit; }
+  button.stat-tile.tom-ind{ text-align:left; cursor:pointer; font:inherit; color:inherit; }
+  button.stat-tile.tom-ind:hover{ border-color:var(--accent); }
+  button.stat-tile.tom-ind.sel{ border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent); }
   .pw-cancel-link:hover{ color:var(--bad); }
   .pw-breadcrumb{ display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.7rem; }
   .pw-bc-pill{ display:inline-flex; align-items:center; gap:.3rem; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:.28rem .7rem; font-size:.72rem; font-weight:700; cursor:pointer; border:none; font-family:inherit; }
@@ -1594,6 +1666,19 @@
   .dgp-rap{ display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.7rem; }
   .dgp-rap button{ border:1px solid var(--border); background:var(--surface); font:inherit; font-size:.78rem; font-weight:600; color:#6b4428; padding:.35rem .75rem; border-radius:999px; cursor:pointer; min-height:34px; }
   .dgp-rap button:hover{ background:#f3e4c0; }
+  /* Req. 01: buscador de producto del Reporte por producto */
+  .dgp-buscar-box{ position:relative; }
+  .dgp-buscar{ padding-right:2.4rem; }
+  .dgp-buscar::-webkit-search-cancel-button{ -webkit-appearance:none; appearance:none; }
+  .dgp-buscar-x{ position:absolute; right:.35rem; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--ink-muted); font-size:1rem; cursor:pointer; min-width:36px; min-height:36px; border-radius:8px; }
+  .dgp-buscar-x:hover{ background:#f3e4c0; }
+  .dgp-resultados{ margin-top:.4rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); max-height:260px; overflow:auto; }
+  .dgp-res{ display:flex; justify-content:space-between; gap:.6rem; width:100%; text-align:left; font:inherit; font-size:.92rem; color:var(--ink); background:transparent; border:0; border-bottom:1px solid var(--border); padding:.55rem .75rem; cursor:pointer; min-height:40px; }
+  .dgp-res:last-child{ border-bottom:0; }
+  .dgp-res:hover, .dgp-res:focus-visible{ background:#f3e4c0; outline:none; }
+  .dgp-res.on{ font-weight:700; }
+  .dgp-res .g{ color:var(--ink-muted); font-size:.78rem; white-space:nowrap; align-self:center; }
+  .dgp-res-vacio{ padding:.6rem .75rem; color:var(--ink-muted); font-size:.88rem; }
   .dgp-kcs{ display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-bottom:1.3rem; }
   @media(min-width:760px){ .dgp-kcs{ grid-template-columns:repeat(4,1fr); } }
   .dgp-kc{ border:1px solid var(--border); border-radius:12px; padding:.8rem .9rem; background:var(--surface); }
@@ -8633,6 +8718,7 @@ var TRIPLES = [
     cobrar:     { color:"espresso", svg:"<ellipse cx='12' cy='7' rx='7' ry='3'/><path d='M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7'/><path d='M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5'/>" },
     // oct-2026, Lista de Precios (Etapa A): ícono de etiqueta de precio, reusando el color
     // "mocca" (igual que "Todos los pedidos") -- no hace falta un color nuevo para esto.
+    campanas:   { color:"caramelo", svg:"<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M8 3v4M16 3v4'/><path d='M12 13.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3Z'/>" },
     precios:    { color:"mocca",    svg:"<path d='M12.5 3H7a2 2 0 0 0-2 2v5.5a2 2 0 0 0 .6 1.4l8 8a2 2 0 0 0 2.8 0l5-5a2 2 0 0 0 0-2.8l-8-8a2 2 0 0 0-1.4-.6Z'/><circle cx='8.2' cy='8.2' r='1.4'/>" }
   };
   function pedidosIconSvgHtml(key){
@@ -11262,7 +11348,7 @@ var TRIPLES = [
   // mismo consolidado de siempre (dashConsolidar), un día a la vez, y nunca inventa cifras: un
   // turno sin datos aparece como "—", no como 0.
   var dashVista = "resumen";
-  var dashProd = { key: "", desde: null, hasta: null, vista: "turno", grafico: "linea" };
+  var dashProd = { key: "", desde: null, hasta: null, vista: "turno", grafico: "linea", busca: "" };
   var DASH_PROD_MAXDIAS = 92;
   var DASH_PROD_TABS = { panes: "Panes y pastelería", bebidas: "Bebidas", embutidos: "Embutidos y quesos", triples: "Triples", otros: "Otros" };
   function dashProdKey(p){ return p.tab + "|" + p.name; }
@@ -11523,7 +11609,55 @@ var TRIPLES = [
     }
 
     var sel = dashEl("div", "dgp-card");
+    // Req. 01 (dic-2026): buscador en vivo del selector de producto. Busca por nombre completo o
+    // parcial, sin importar mayúsculas ni tildes ("paneton" encuentra "Panetón"). Es solo una ayuda
+    // para elegir: al tocar un resultado se usa exactamente el mismo producto/clave de siempre, así
+    // que fechas, turnos, cálculos, reportes y exportaciones no cambian.
+    var bLbl = dashEl("label", "dgp-lbl", "Buscar producto"); bLbl.setAttribute("for", "dgp-buscar");
+    sel.appendChild(bLbl);
+    var bBox = dashEl("div", "dgp-buscar-box");
+    var bIn = document.createElement("input"); bIn.type = "search"; bIn.id = "dgp-buscar"; bIn.name = "dgp-buscar";
+    bIn.className = "dgp-sel dgp-buscar"; bIn.placeholder = "Escribe parte del nombre (ej. panetón, jugo, café)"; bIn.autocomplete = "off";
+    bIn.setAttribute("aria-controls", "dgp-resultados"); bIn.value = dashProd.busca || "";
+    var bClr = dashEl("button", "dgp-buscar-x", "✕"); bClr.type = "button"; bClr.setAttribute("aria-label", "Borrar búsqueda"); bClr.title = "Borrar búsqueda";
+    bBox.appendChild(bIn); bBox.appendChild(bClr);
+    sel.appendChild(bBox);
+    var bRes = dashEl("div", "dgp-resultados"); bRes.id = "dgp-resultados"; bRes.setAttribute("role", "listbox");
+    sel.appendChild(bRes);
+    var bTodos = [];
+    opts.forEach(function(p){ bTodos.push({ key: dashProdKey(p), nombre: productoDisplay(p.name), grupo: DASH_PROD_TABS[p.tab] || "" }); });
+    optsMetas.forEach(function(d){ bTodos.push({ key: d.key, nombre: productoDisplay(d.nombre), grupo: DASH_META_GRUPOS[d.grupo] || "" }); });
+    function bPintar(){
+      var q = compNorm(bIn.value).replace(/\s+/g, " ").trim();
+      dashProd.busca = bIn.value;
+      bClr.style.display = bIn.value ? "" : "none";
+      bRes.innerHTML = "";
+      if(!q){ bRes.style.display = "none"; return; }
+      var palabras = q.split(" ");
+      var hallados = bTodos.filter(function(o){ var n = compNorm(o.nombre + " " + o.grupo); return palabras.every(function(w){ return n.indexOf(w) >= 0; }); });
+      hallados.sort(function(a, b){
+        var ai = compNorm(a.nombre).indexOf(q) === 0 ? 0 : 1, bi = compNorm(b.nombre).indexOf(q) === 0 ? 0 : 1;
+        return ai - bi || a.nombre.localeCompare(b.nombre);
+      });
+      bRes.style.display = "";
+      if(!hallados.length){ bRes.appendChild(dashEl("div", "dgp-res-vacio", "No hay productos que coincidan con «" + esc(bIn.value.trim()) + "».")); return; }
+      hallados.slice(0, 30).forEach(function(o){
+        var b = dashEl("button", "dgp-res" + (o.key === dashProd.key ? " on" : ""), "<span>" + esc(o.nombre) + "</span><span class=\"g\">" + esc(o.grupo) + "</span>");
+        b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("data-key", o.key);
+        b.addEventListener("click", function(){ dashProd.key = o.key; dashProd.busca = ""; renderPanel(); });
+        bRes.appendChild(b);
+      });
+      if(hallados.length > 30) bRes.appendChild(dashEl("div", "dgp-res-vacio", "Hay " + hallados.length + " coincidencias; escribe más letras para acotar."));
+    }
+    bIn.addEventListener("input", bPintar);
+    bIn.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ var p = bRes.querySelector(".dgp-res"); if(p){ e.preventDefault(); p.click(); } }
+      else if(e.key === "Escape"){ bIn.value = ""; bPintar(); }
+    });
+    bClr.addEventListener("click", function(){ bIn.value = ""; bPintar(); bIn.focus(); });
+    bPintar();
     var lbl = dashEl("label", "dgp-lbl", "Producto"); lbl.setAttribute("for", "dgp-prod");
+    lbl.style.marginTop = ".7rem";
     sel.appendChild(lbl);
     var s = document.createElement("select"); s.id = "dgp-prod"; s.className = "dgp-sel"; s.name = "dgp-prod";
     Object.keys(DASH_PROD_TABS).forEach(function(tab){
@@ -12529,7 +12663,7 @@ var TRIPLES = [
   // pendiente). Es SOLO reordenamiento de navegación -- los mismos 6 valores de pedidosView,
   // el mismo renderPanel(), ningún dato ni lógica nueva.
   var PEDIDOS_NAV_GRUPOS = [
-    { label:"Operación", items:[["nuevo","+ Nuevo pedido"], ["despacho","Despacho"], ["produccion","Producción por día"]] },
+    { label:"Operación", items:[["nuevo","+ Nuevo pedido"], ["despacho","Despacho"], ["produccion","Producción por día"], ["campanas","Campañas especiales"]] },
     { label:"Control", items:[["lista","Todos los pedidos"], ["tomados","Pedidos tomados"]] },
     { label:"Cobranza", items:[["cobrar","Cuentas por Cobrar"]] },
     // oct-2026, Lista de Precios (Etapa A, "APROBADA LA ETAPA A" de Jessica): grupo nuevo,
@@ -12580,6 +12714,7 @@ var TRIPLES = [
     else if(pedidosView === "tomados"){ wrap.appendChild(buildPedidosTomadosView()); }
     else if(pedidosView === "cobrar"){ wrap.appendChild(buildCuentasPorCobrarView()); }
     else if(pedidosView === "precios"){ wrap.appendChild(buildListaPreciosPanel()); }
+    else if(pedidosView === "campanas"){ wrap.appendChild(buildCampanasView()); }
     // "Nuevo pedido" (crear uno de cero) usa el asistente paso a paso (Jessica, set-2026:
     // "quedamos en este" formato) -- "Editar pedido" (pedidoEditingId puesto) sigue exactamente
     // igual que siempre, con el formulario rápido de una sola pantalla (buildPedidoForm). El modo
@@ -13323,8 +13458,13 @@ var TRIPLES = [
   var pedidoWizTimePanelAdvanced = false;
   var pedidoWizTp = { h12:6, m:0, ampm:"PM" };
   var pedidoWizPagoOtroModo = false;
+  // Etapa 1 (req. 02): si el pedido que se está armando nació de «Generar nuevo pedido» desde uno
+  // ANULADO, aquí queda {id, numero, cliente, cambios[]} -- solo para mostrar el aviso arriba y
+  // dejar la referencia en el pedido NUEVO. El pedido anulado original nunca se modifica.
+  var pedidoGeneraDesde = null;
 
   function pedidoWizReset(){
+    pedidoGeneraDesde = null;
     pedidoWizStep = 1;
     pedidoWizTipo = null;
     pedidoWizClienteId = null;
@@ -13449,6 +13589,19 @@ var TRIPLES = [
     });
     headRow.appendChild(cancelBtn);
     wrap.appendChild(headRow);
+
+    if(pedidoGeneraDesde){
+      var gdBanner = document.createElement("div");
+      gdBanner.className = "pw-generado-aviso";
+      var gdHtml = "<strong>Pedido nuevo basado en el pedido anulado N.º " + esc(pedidoGeneraDesde.numero || "—") + "</strong>" +
+        (pedidoGeneraDesde.cliente ? " · " + esc(tituloCase(pedidoGeneraDesde.cliente)) : "") +
+        "<div class='pw-generado-sub'>Todavía no se creó nada: recién al final, con «Confirmar y guardar», toma su número nuevo, la fecha y hora de hoy y el responsable que lo registra. Revisa productos, precios, fecha y hora de entrega y forma de pago.</div>";
+      if(pedidoGeneraDesde.cambios && pedidoGeneraDesde.cambios.length){
+        gdHtml += "<ul class='pw-generado-lista'>" + pedidoGeneraDesde.cambios.map(function(c){ return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+      }
+      gdBanner.innerHTML = gdHtml;
+      wrap.appendChild(gdBanner);
+    }
 
     var breadcrumb = document.createElement("div");
     breadcrumb.className = "pw-breadcrumb";
@@ -14493,6 +14646,17 @@ var TRIPLES = [
     html += pwResumenBlock("Pago", (draft.tipoPago || "—") + '<span class="pw-resumen-sub" style="color:' + pwEstColor + '; font-weight:700;">' + esc(pwEstBadge.texto) + '</span>');
     html += '<div class="field" style="margin-top:1rem;"><label>Atendido por</label><input type="text" class="pw-atendido-input" list="pedidoAtendidoList" value="' + esc(draft.atendidoPor || "") + '" placeholder="¿Quién tomó este pedido?"></div>';
     html += '<div class="field" style="margin-top:.7rem;"><label>Notas (opcional)</label><textarea class="pw-notas-input" placeholder="Cualquier detalle adicional…">' + esc(draft.notas || "") + '</textarea></div>';
+    // Req. 05: campaña (opcional). Se sugiere según la fecha de entrega, pero se ve y se puede
+    // cambiar o dejar en "Sin campaña" -- nunca bloquea guardar el pedido.
+    if(draft.campana === undefined){
+      var fechasDraft = validItems.map(function(it){ return it.fecha || draft.fechaDefault; }).filter(Boolean).sort();
+      var sugerida = fechasDraft.length ? campDeFecha(fechasDraft[0]) : null;
+      draft.campana = sugerida ? sugerida.id : "";
+    }
+    var campOpts = '<option value="">Sin campaña</option>' + campList().map(function(c){
+      return '<option value="' + esc(c.id) + '"' + (draft.campana === c.id ? " selected" : "") + '>' + esc(c.nombre) + '</option>';
+    }).join("");
+    html += '<div class="field" style="margin-top:.7rem;"><label>Campaña (opcional)</label><select class="pw-campana-select">' + campOpts + '</select><div class="hint" style="margin-top:.25rem;">Se sugiere según la fecha de entrega. Solo sirve para el control de campañas; no cambia el pedido.</div></div>';
     html += '<div class="pw-total-line" style="font-size:1.05rem; margin-top:1rem;"><span>Total</span><span>S/ ' + fmt(pedidoSubtotal({ items: validItems }) + pedidoDeliveryTotal(draft)) + '</span></div>';
     html += '<button type="button" class="btn btn-sm pw-vista-previa-btn" style="margin-top:.8rem;">Vista previa (cotización)</button>';
     return html;
@@ -14506,6 +14670,8 @@ var TRIPLES = [
     if(atendidoInput) atendidoInput.addEventListener("input", function(){ draft.atendidoPor = atendidoInput.value; });
     var notasInput = body.querySelector(".pw-notas-input");
     if(notasInput) notasInput.addEventListener("input", function(){ draft.notas = notasInput.value; });
+    var campSelEl = body.querySelector(".pw-campana-select");
+    if(campSelEl) campSelEl.addEventListener("change", function(){ draft.campana = campSelEl.value; });
     var vistaPreviaBtn = body.querySelector(".pw-vista-previa-btn");
     if(vistaPreviaBtn) vistaPreviaBtn.addEventListener("click", function(){
       var validItems = (draft.items || []).filter(function(it){ return it.producto && it.producto.trim(); });
@@ -15122,6 +15288,9 @@ var TRIPLES = [
         entregadoEn: null,
         entregadoPor: ""
       };
+      // Req. 02: trazabilidad -- solo se escribe en el pedido NUEVO (el anulado no se toca).
+      if(draft.campana){ payload.campana = draft.campana; }
+      if(pedidoGeneraDesde){ payload.generadoDesde = { id: pedidoGeneraDesde.id, numero: pedidoGeneraDesde.numero || "" }; }
       // Cadena de estados de la cola operativa -- TODO canal la usa ahora (Jessica: "todo
       // pedido que necesite ser preparado ahora genera alerta"). Arranca en NUEVO apenas se
       // guarda el pedido; el aviso (sonido/banner/celular) no se dispara aquí -- lo dispara
@@ -15380,6 +15549,92 @@ var TRIPLES = [
       });
     });
   }
+
+  // =========================================================================================
+  // Req. 02 (dic-2026): ANULACIÓN DEFINITIVA + «Generar nuevo pedido»
+  // Un pedido anulado ya no se reactiva (ni delivery ni recojo): queda como registro histórico
+  // con su número, fecha, responsable y motivo. Si el cliente lo vuelve a pedir, desde la fila
+  // anulada se abre el MISMO asistente de "Nuevo pedido" con cliente y productos ya cargados.
+  // NO se crea nada hasta "Confirmar y guardar": ahí recién toma número nuevo (misma secuencia
+  // de siempre), fecha/hora de hoy y el responsable que lo registra. No se copian pagos,
+  // comprobantes, estados de producción/despacho ni entregas del original; precio, fecha/hora,
+  // pago y crédito se vuelven a confirmar paso a paso.
+  // =========================================================================================
+  function generarNuevoDesdeAnulado(p){
+    if(readOnly || !p || !p.anulado) return;
+    // Si hay un pedido NUEVO a medias, no se pisa sin avisar. (Editar uno existente se guarda
+    // solo, así que ahí no se pierde nada.)
+    var hayAMedias = pedidoDraft && !pedidoEditingId && (
+      (pedidoDraft.cliente && pedidoDraft.cliente.nombre && pedidoDraft.cliente.nombre.trim()) ||
+      (pedidoDraft.items || []).some(function(it){ return it.producto && it.producto.trim(); }));
+    if(hayAMedias && !confirm("Tienes un pedido nuevo a medias. ¿Descartarlo para generar uno nuevo desde el pedido anulado N.º " + (p.numero || "") + "?")) return;
+    var cambios = [];
+    var hoy = todayISO();
+    // Cliente: datos de contacto del pedido original, pero el CRÉDITO sale de la ficha actual del
+    // cliente (colección "clientes"), nunca copiado del pedido viejo -- así un crédito que ya no
+    // esté autorizado no se arrastra.
+    var cOrig = p.cliente || {};
+    var ficha = findClienteByNombre(cOrig.nombre || "");
+    var fc = ficha ? ficha.data : null;
+    var canal = p.canal || "delivery";
+    var base = { canal: canal, masivoModo: p.masivoModo || "recojo" };
+    var direccion = pedidoRequiereReparto(base) ? (cOrig.direccion || (fc && fc.direccion) || "") : "Recojo en tienda";
+    var cliente = {
+      nombre: cOrig.nombre || "", dni: cOrig.dni || (fc && fc.dni) || "", ruc: cOrig.ruc || (fc && fc.ruc) || "",
+      direccion: direccion, referencia: pedidoRequiereReparto(base) ? (cOrig.referencia || "") : "",
+      telefono: cOrig.telefono || (fc && fc.telefono) || "", correo: cOrig.correo || (fc && fc.correo) || "",
+      diasCredito: fc ? num(fc.diasCredito) : 0
+    };
+    if(num(cOrig.diasCredito) > 0 && cliente.diasCredito === 0) cambios.push("El crédito del pedido anulado ya no figura autorizado en la ficha del cliente: se genera sin crédito.");
+    // Productos: mismas líneas y cantidades; el precio se vuelve a tomar de la Lista de Precios
+    // vigente (si el producto ya no está en la lista, se conserva el precio anterior y se avisa).
+    var fechasPasadas = 0;
+    var items = (p.items || []).filter(function(it){ return it.producto && it.producto.trim() && num(it.cantidad) > 0; }).map(function(it){
+      var precioNuevo = getPrecioFor(it.producto);
+      var precio = num(it.precio);
+      if(precioNuevo !== null && precioNuevo !== undefined && num(precioNuevo) !== precio){
+        cambios.push(productoDisplay(it.producto) + ": precio S/ " + fmt(precio) + " → S/ " + fmt(num(precioNuevo)) + " (Lista de Precios vigente).");
+        precio = num(precioNuevo);
+      } else if(precioNuevo === null || precioNuevo === undefined){
+        cambios.push(productoDisplay(it.producto) + ": ya no está en la Lista de Precios; se conserva S/ " + fmt(precio) + ", revísalo.");
+      }
+      var fecha = it.fecha || hoy;
+      if(fecha < hoy){ fechasPasadas++; fecha = hoy; }
+      return { producto: it.producto.trim(), cantidad: num(it.cantidad), precio: precio, fecha: fecha, obs: (it.obs || "").trim() };
+    });
+    if(fechasPasadas) cambios.push(fechasPasadas + " fecha(s) de entrega ya pasaron: se movieron a hoy, confírmalas.");
+    if(!items.length) items = [ { producto:"", cantidad:1, precio:0, fecha: hoy, obs:"" } ];
+    var fechasItems = items.map(function(it){ return it.fecha; }).sort();
+    pedidoDraft = {
+      canal: canal,
+      origen: p.origen || "whatsapp",
+      cliente: cliente,
+      tipoPago: "",                       // el pago se elige de nuevo (no se copia)
+      atendidoPor: pedidoGetAtendidoDefault(), // responsable REAL: quien registra la nueva orden
+      pagado: false,
+      comprobante: null,
+      comprobante2: null,
+      deliveryMonto: num(p.deliveryMonto),
+      masivoModo: base.masivoModo,
+      masivoDeliveryRate: num(p.masivoDeliveryRate),
+      hora: "",                           // la hora de entrega se confirma de nuevo
+      notas: p.notas || "",
+      fechaDefault: fechasItems[0] || hoy,
+      items: items
+    };
+    pedidoEditingId = null;
+    pedidoSnapGuardado = null;
+    pedidoEditandoSeparado = false;
+    pedidoWizReset();
+    pedidoGeneraDesde = { id: p.id, numero: p.numero || "", cliente: cliente.nombre, cambios: cambios };
+    if(ficha){ pedidoWizClienteId = ficha.id; }
+    pedidoWizTipo = canal === "masivo" ? "masivo" : "normal";
+    pedidosView = "nuevo";
+    pedidoWizStep = PEDIDO_WIZ_KEYS.indexOf("productos") + 1; // se revisa desde Productos: precios, cantidades, fecha/hora, pago
+    renderPanel();
+    try{ window.scrollTo(0, 0); }catch(e){}
+  }
+
 
   // ---------- Editar un pedido ya guardado (con guardado automático) ----------
   // A diferencia de crear un pedido nuevo (que exige apretar "Guardar pedido"), corregir
@@ -16497,35 +16752,87 @@ var TRIPLES = [
     // directo, que sale distinto según el Chrome/equipo. Ahora siempre el mismo formato.
     return fmtHora12(limaHoraHHMM(ms));
   }
-  function buildPedidosTomadosRows(date){
+  // =========================================================================================
+  // Req. 03 (dic-2026): PEDIDOS TOMADOS -- CONTROL COMERCIAL
+  // Criterio de fechas: el día en que se TOMÓ el pedido (createdAt, hora de Lima), sin importar
+  // para cuándo es la entrega ni cuándo se pague. Una sola fuente (buildPedidosTomadosRows) para
+  // pantalla, impresión y Excel: por eso las tres salidas siempre coinciden y respetan los
+  // mismos filtros (rango de fechas, responsable, origen, modalidad y el indicador elegido).
+  // Clasificación (la misma de siempre, pedidoEstadoComercial):
+  //   Pagado       -> cobrado en efectivo/transferencia
+  //   A crédito    -> crédito AUTORIZADO en la ficha del cliente: NO es cobro; queda como saldo
+  //   Por pagar    -> sin pago y sin crédito autorizado: saldo pendiente
+  //   Anulado      -> aparte; nunca suma a ventas activas, pendientes ni saldos. Si el pedido ya
+  //                   tenía pago, se conserva (no se borra nada) y se avisa para revisar devolución.
+  // Importe = total del pedido · Cobrado = lo efectivamente pagado · Saldo = lo que falta recibir.
+  // (El sistema no maneja pagos parciales: un pedido está pagado o no lo está.)
+  // =========================================================================================
+  var pedidosTomadosHasta = "";          // "" = el mismo día que "desde"
+  var pedidosTomadosResp = "todos";
+  var pedidosTomadosOrigen = "todos";    // todos | tienda | whatsapp | sinorigen
+  var pedidosTomadosModal = "todas";     // todas | delivery | recojo
+  var pedidosTomadosInd = null;          // null | pagado | porpagar | credito | anulado
+
+  function pedidosTomadosFiltro(){
+    var d = pedidosTomadosDate || todayISO();
+    var h = pedidosTomadosHasta || d;
+    if(h < d){ var t = d; d = h; h = t; }
+    return { desde:d, hasta:h, resp:pedidosTomadosResp, origen:pedidosTomadosOrigen, modal:pedidosTomadosModal };
+  }
+  function pedidosTomadosPeriodoTxt(f){
+    return f.desde === f.hasta ? fmtFechaReporte(f.desde) : ("Del " + fmtFechaReporte(f.desde) + " al " + fmtFechaReporte(f.hasta));
+  }
+  var PEDIDOS_TOMADOS_IND_LABEL = { pagado:"Pagados", porpagar:"Por pagar", credito:"A crédito", anulado:"Anulados" };
+  function pedidosTomadosFiltroTxt(f){
+    var o = { todos:"Todos", tienda:"Tienda", whatsapp:"WhatsApp", sinorigen:"Sin origen" }[f.origen] || "Todos";
+    var m = { todas:"Todas", delivery:"Delivery", recojo:"Recojo en tienda" }[f.modal] || "Todas";
+    return "Responsable: " + (f.resp === "todos" ? "Todos" : f.resp) + " · Origen: " + o + " · Modalidad: " + m +
+      (pedidosTomadosInd ? " · Mostrando: " + PEDIDOS_TOMADOS_IND_LABEL[pedidosTomadosInd] : "");
+  }
+  function pedidosTomadosRespDe(p){ return (p.atendidoPor && String(p.atendidoPor).trim()) ? String(p.atendidoPor).trim() : "Sin especificar"; }
+
+  // Todas las filas del periodo (activas + anuladas). Con soloResp=false se ignora el filtro de
+  // responsable (sirve para armar la lista de personas del selector).
+  function buildPedidosTomadosRows(f, ignorarResp){
+    f = f || pedidosTomadosFiltro();
     var rows = [];
     (PEDIDOS || []).forEach(function(p){
-      if(p.anulado) return;
       if(!p.createdAt) return;
-      if(isoDateFromMillis(p.createdAt) !== date) return;
+      var dia = isoDateFromMillis(p.createdAt);
+      if(dia < f.desde || dia > f.hasta) return;
+      var resp = pedidosTomadosRespDe(p);
+      if(!ignorarResp && f.resp !== "todos" && resp !== f.resp) return;
+      var origen = campOrigenDe(p), modalidad = campModalidad(p);
+      if(f.origen === "tienda" && origen !== "tienda") return;
+      if(f.origen === "whatsapp" && origen !== "whatsapp") return;
+      if(f.origen === "sinorigen" && origen !== "") return;
+      if(f.modal !== "todas" && modalidad !== f.modal) return;
       var productosLabel = (p.items || []).map(function(it){ return fmt(it.cantidad) + "x " + productoDisplay(it.producto); }).join(", ");
-      var total = (p.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(p.deliveryMonto);
+      var total = round2((p.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(p.deliveryMonto));
       var canalLabel = CANAL_LABEL[p.canal] || p.canal;
       if(p.canal === "masivo" && p.masivoModo){ canalLabel += " (" + (p.masivoModo === "delivery" ? "Delivery" : "Recojo") + ")"; }
-      // set-2026, "CONTROL DE PAGO, CRÉDITO Y REPORTES": estadoComercial es la MISMA fuente de
-      // verdad que el candado de producción y lo impreso (pedidoEstadoComercial) -- así este
-      // reporte nunca contradice lo que diga el resto del sistema sobre si un pedido está
-      // pagado, a crédito autorizado, o falta pagar. "Pagado" se deja tal cual (ya se usaba en
-      // otros lados) por compatibilidad, pero la clasificación real para FALTA PAGAR vs A
-      // CRÉDITO usa estadoComercial.codigo, NUNCA el viejo p.cliente.diasCredito suelto.
+      var clase = campClase(p);
       var estadoComercial = pedidoEstadoComercial(p);
+      var fechas = {}, fl = [];
+      (p.items || []).forEach(function(it){ if(it.fecha && !fechas[it.fecha]){ fechas[it.fecha] = true; fl.push(it.fecha); } });
+      fl.sort();
+      var entregaTxt = !fl.length ? "—" : (fl.length === 1 ? fmtFechaDiaMes(fl[0]) : (fmtFechaDiaMes(fl[0]) + " → " + fmtFechaDiaMes(fl[fl.length - 1])));
+      if(p.hora) entregaTxt += " · " + fmtHora12(p.hora);
       rows.push({
-        id: p.id,
-        atendidoPor: (p.atendidoPor && String(p.atendidoPor).trim()) ? String(p.atendidoPor).trim() : "Sin especificar",
-        numero: p.numero || "—",
-        hora: fmtHoraCortaMillis(p.createdAt),
-        horaSort: p.createdAt,
+        id: p.id, atendidoPor: resp,
+        numero: p.numero || "—", dia: dia, fechaToma: fmtFechaDiaMes(dia),
+        hora: fmtHoraCortaMillis(p.createdAt), horaSort: p.createdAt,
         cliente: tituloCase((p.cliente && p.cliente.nombre) || "") || "—",
-        canal: canalLabel,
-        productos: productosLabel || "—",
-        total: round2(total),
+        canal: canalLabel, origen: origen, origenLabel: origen ? ORIGEN_LABEL[origen] : "Sin origen",
+        modalidad: modalidad, modalidadLabel: modalidad === "delivery" ? "Delivery" : "Recojo en tienda",
+        productos: productosLabel || "—", entregaTxt: entregaTxt,
+        total: total, clase: clase,
+        cobrado: clase === "pagado" ? total : 0,
+        saldo: (clase === "porpagar" || clase === "credito") ? total : 0,
         pagado: !!p.pagado,
-        estadoCodigo: estadoComercial.codigo,
+        pagoPrevioAnulado: clase === "anulado" && !!p.pagado,
+        motivoAnulacion: p.motivoAnulacion || "",
+        estadoCodigo: clase === "anulado" ? "anulado" : estadoComercial.codigo,
         estadoDias: estadoComercial.dias
       });
     });
@@ -16535,218 +16842,180 @@ var TRIPLES = [
     });
     return rows;
   }
-  // set-2026, punto 7 del ajuste integral: además del total de siempre, cuánto de lo que tomó
-  // cada persona quedó FALTA PAGAR (sin pago y sin crédito autorizado) y cuánto A CRÉDITO (saldo
-  // de un cliente con crédito autorizado, todavía no cobrado) -- sin mezclar ambos conceptos.
-  // Ej.: si Xiomara tomó pedidos de Mambrino (crédito autorizado), esos cuentan como "a crédito"
-  // para ella, nunca como "falta pagar".
+  function pedidosTomadosEstadoTxt(r){
+    if(r.clase === "pagado") return "Pagado";
+    if(r.clase === "credito") return "Crédito " + (r.estadoDias || "") + (r.estadoDias ? " días" : "");
+    if(r.clase === "anulado") return "Anulado" + (r.pagoPrevioAnulado ? " (había pago: revisar devolución)" : "");
+    return "Por pagar";
+  }
+  // Indicadores: cantidad e importes por categoría. "activos" NO incluye anulados.
+  function pedidosTomadosIndicadores(rows){
+    var z = function(){ return { n:0, importe:0, cobrado:0, saldo:0 }; };
+    var r = { pagado:z(), porpagar:z(), credito:z(), anulado:z(), activos:z() };
+    rows.forEach(function(x){
+      var b = r[x.clase]; if(!b) return;
+      b.n++; b.importe += x.total; b.cobrado += x.cobrado; b.saldo += x.saldo;
+      if(x.clase !== "anulado"){ r.activos.n++; r.activos.importe += x.total; r.activos.cobrado += x.cobrado; r.activos.saldo += x.saldo; }
+    });
+    Object.keys(r).forEach(function(k){ ["importe","cobrado","saldo"].forEach(function(c){ r[k][c] = round2(r[k][c]); }); });
+    return r;
+  }
+  // Desglose por trabajador: solo pedidos ACTIVOS (los anulados se cuentan aparte, sin sumar).
   function pedidosTomadosResumenPorPersona(rows){
-    var map = {};
-    var orden = [];
+    var map = {}, orden = [];
     rows.forEach(function(r){
       if(!map[r.atendidoPor]){
-        map[r.atendidoPor] = { pedidos:0, total:0, faltaPedidos:0, faltaTotal:0, creditoPedidos:0, creditoTotal:0 };
+        map[r.atendidoPor] = { pedidos:0, total:0, cobrado:0, faltaPedidos:0, faltaTotal:0, creditoPedidos:0, creditoTotal:0, anulPedidos:0, anulTotal:0 };
         orden.push(r.atendidoPor);
       }
       var m = map[r.atendidoPor];
-      m.pedidos += 1;
-      m.total += r.total;
-      if(r.estadoCodigo === PEDIDO_COMERCIAL_FALTA){ m.faltaPedidos += 1; m.faltaTotal += r.total; }
-      else if(r.estadoCodigo === PEDIDO_COMERCIAL_CREDITO){ m.creditoPedidos += 1; m.creditoTotal += r.total; }
+      if(r.clase === "anulado"){ m.anulPedidos += 1; m.anulTotal += r.total; return; }
+      m.pedidos += 1; m.total += r.total; m.cobrado += r.cobrado;
+      if(r.clase === "porpagar"){ m.faltaPedidos += 1; m.faltaTotal += r.total; }
+      else if(r.clase === "credito"){ m.creditoPedidos += 1; m.creditoTotal += r.total; }
     });
     return orden.map(function(nombre){
       var m = map[nombre];
-      return {
-        nombre:nombre, pedidos:m.pedidos, total:round2(m.total),
-        faltaPedidos:m.faltaPedidos, faltaTotal:round2(m.faltaTotal),
-        creditoPedidos:m.creditoPedidos, creditoTotal:round2(m.creditoTotal)
-      };
-    });
+      return { nombre:nombre, pedidos:m.pedidos, total:round2(m.total), cobrado:round2(m.cobrado),
+        faltaPedidos:m.faltaPedidos, faltaTotal:round2(m.faltaTotal), creditoPedidos:m.creditoPedidos, creditoTotal:round2(m.creditoTotal),
+        anulPedidos:m.anulPedidos, anulTotal:round2(m.anulTotal) };
+    }).filter(function(x){ return x.pedidos > 0 || x.anulPedidos > 0; });
   }
-  function buildPedidosTomadosHTML(date){
-    var rows = buildPedidosTomadosRows(date);
+  // Filas del detalle que muestran/imprimen/exportan: el indicador elegido, o (sin indicador)
+  // todos los activos seguidos de los anulados, que van siempre separados.
+  function pedidosTomadosFilasDetalle(rows){
+    if(pedidosTomadosInd) return rows.filter(function(r){ return r.clase === pedidosTomadosInd; });
+    return rows.filter(function(r){ return r.clase !== "anulado"; }).concat(rows.filter(function(r){ return r.clase === "anulado"; }));
+  }
+
+  function buildPedidosTomadosHTML(f){
+    f = f || pedidosTomadosFiltro();
+    var rows = buildPedidosTomadosRows(f);
     var thStyle = "background:#4472c4; color:#fff; font-weight:700; padding:5px 8px; border:1px solid #ccc; text-align:left;";
     var tdStyle = "padding:4px 8px; border-bottom:1px solid #ddd;";
-    var html = '<div style="font-family:Arial,Helvetica,sans-serif; max-width:1000px; margin:0 auto 1.5rem; background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact;">';
+    var html = '<div style="font-family:Arial,Helvetica,sans-serif; max-width:1100px; margin:0 auto 1.5rem; background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact;">';
     html += '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 4px; border-bottom:2px solid #ddd; flex-wrap:wrap; gap:.4rem;">';
-    html += '<div style="font-size:18px; font-weight:800; color:#5a3a22;">PEDIDOS TOMADOS EN EL DÍA</div>';
-    html += '<div style="font-size:14px; font-weight:700; color:#111;">' + esc(fmtFechaReporte(date)) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800; color:#5a3a22;">PEDIDOS TOMADOS — CONTROL COMERCIAL</div>';
+    html += '<div style="font-size:14px; font-weight:700; color:#111;">' + esc(pedidosTomadosPeriodoTxt(f)) + '</div>';
     html += "</div>";
-
+    html += '<div style="font-size:11.5px; color:#555; margin:4px 4px 0;">Fecha de referencia: día en que se tomó el pedido. ' + esc(pedidosTomadosFiltroTxt(f)) + '</div>';
     if(rows.length === 0){
-      html += '<div style="padding:16px; text-align:center; color:#777; font-style:italic;">No se tomó ningún pedido este día.</div></div>';
+      html += '<div style="padding:16px; text-align:center; color:#777; font-style:italic;">No se tomó ningún pedido con estos filtros.</div></div>';
       return html;
     }
-
+    var ind = pedidosTomadosIndicadores(rows);
     var resumen = pedidosTomadosResumenPorPersona(rows);
-    var totalPedidos = rows.length;
-    var totalGeneral = round2(rows.reduce(function(s, r){ return s + r.total; }, 0));
-
-    html += '<div style="font-size:14px; font-weight:800; color:#c2660c; margin:14px 4px 4px;">RESUMEN POR PERSONA</div>';
-    html += '<table style="width:100%; max-width:520px; border-collapse:collapse; font-size:12px; margin:4px 0 12px;">';
-    html += '<thead><tr><th style="' + thStyle + '">Atendido por</th><th style="' + thStyle + 'text-align:center;">Pedidos</th><th style="' + thStyle + 'text-align:center;">Total S/</th></tr></thead><tbody>';
-    resumen.forEach(function(r){
-      html += "<tr><td style='" + tdStyle + "font-weight:700;'>" + esc(r.nombre) + "</td><td style='" + tdStyle + "text-align:center;'>" + r.pedidos + "</td><td style='" + tdStyle + "text-align:center;'>S/ " + fmtMoney(r.total) + "</td></tr>";
+    var c = "text-align:center;";
+    html += '<div style="font-size:14px; font-weight:800; color:#c2660c; margin:14px 4px 4px;">CONTROL COMERCIAL</div>';
+    html += '<table style="width:100%; max-width:760px; border-collapse:collapse; font-size:12px; margin:4px 0 12px;">';
+    html += '<thead><tr><th style="' + thStyle + '">Categoría</th><th style="' + thStyle + c + '">Pedidos</th><th style="' + thStyle + c + '">Importe S/</th><th style="' + thStyle + c + '">Cobrado S/</th><th style="' + thStyle + c + '">Saldo pendiente S/</th></tr></thead><tbody>';
+    [["pagado","Pagados"],["porpagar","Por pagar"],["credito","A crédito (no es cobro)"]].forEach(function(k){
+      var b = ind[k[0]];
+      html += "<tr><td style='" + tdStyle + "font-weight:700;'>" + k[1] + "</td><td style='" + tdStyle + c + "'>" + b.n + "</td><td style='" + tdStyle + c + "'>" + fmtMoney(b.importe) + "</td><td style='" + tdStyle + c + "'>" + fmtMoney(b.cobrado) + "</td><td style='" + tdStyle + c + "'>" + fmtMoney(b.saldo) + "</td></tr>";
     });
-    html += "<tr><td style='" + tdStyle + "font-weight:800;'>TOTAL</td><td style='" + tdStyle + "text-align:center; font-weight:800;'>" + totalPedidos + "</td><td style='" + tdStyle + "text-align:center; font-weight:800;'>S/ " + fmtMoney(totalGeneral) + "</td></tr>";
+    html += "<tr><td style='" + tdStyle + "font-weight:800;'>TOTAL ACTIVOS</td><td style='" + tdStyle + c + "font-weight:800;'>" + ind.activos.n + "</td><td style='" + tdStyle + c + "font-weight:800;'>" + fmtMoney(ind.activos.importe) + "</td><td style='" + tdStyle + c + "font-weight:800;'>" + fmtMoney(ind.activos.cobrado) + "</td><td style='" + tdStyle + c + "font-weight:800;'>" + fmtMoney(ind.activos.saldo) + "</td></tr>";
+    html += "<tr><td style='" + tdStyle + "color:#777;'>Anulados (aparte, no suman)</td><td style='" + tdStyle + c + "color:#777;'>" + ind.anulado.n + "</td><td style='" + tdStyle + c + "color:#777;'>" + fmtMoney(ind.anulado.importe) + "</td><td style='" + tdStyle + c + "color:#777;'>—</td><td style='" + tdStyle + c + "color:#777;'>—</td></tr>";
     html += "</tbody></table>";
 
-    html += '<div style="font-size:14px; font-weight:800; color:#c2660c; margin:14px 4px 4px;">DETALLE</div>';
-    html += '<table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-top:4px;">';
-    html += '<thead><tr>' +
-      '<th style="' + thStyle + '">Atendido por</th>' +
-      '<th style="' + thStyle + '">N°</th>' +
-      '<th style="' + thStyle + 'text-align:center;">Hora</th>' +
-      '<th style="' + thStyle + '">Cliente</th>' +
-      '<th style="' + thStyle + '">Canal</th>' +
-      '<th style="' + thStyle + '">Productos</th>' +
-      '<th style="' + thStyle + 'text-align:center;">Total S/</th>' +
-      '<th style="' + thStyle + 'text-align:center;">Pagado</th>' +
-      '</tr></thead><tbody>';
-    var lastPersona = null;
-    rows.forEach(function(r, i){
-      var nuevoGrupo = r.atendidoPor !== lastPersona && i > 0;
-      lastPersona = r.atendidoPor;
-      var rowBorder = nuevoGrupo ? "border-top:2px solid #5a3a22;" : "";
-      html += "<tr>" +
-        "<td style='" + tdStyle + rowBorder + "font-weight:700;'>" + esc(r.atendidoPor) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "'>" + esc(r.numero) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "text-align:center;'>" + esc(r.hora) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "'>" + esc(r.cliente) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "'>" + esc(r.canal) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "'>" + esc(r.productos) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "text-align:center;'>" + fmtMoney(r.total) + "</td>" +
-        "<td style='" + tdStyle + rowBorder + "text-align:center;'>" + (r.pagado ? "Sí" : "No") + "</td>" +
-        "</tr>";
+    html += '<div style="font-size:14px; font-weight:800; color:#c2660c; margin:14px 4px 4px;">RESUMEN POR PERSONA (pedidos activos)</div>';
+    html += '<table style="width:100%; max-width:760px; border-collapse:collapse; font-size:12px; margin:4px 0 12px;">';
+    html += '<thead><tr><th style="' + thStyle + '">Atendido por</th><th style="' + thStyle + c + '">Pedidos</th><th style="' + thStyle + c + '">Total S/</th><th style="' + thStyle + c + '">Cobrado S/</th><th style="' + thStyle + c + '">Anulados</th></tr></thead><tbody>';
+    resumen.forEach(function(r){
+      html += "<tr><td style='" + tdStyle + "font-weight:700;'>" + esc(r.nombre) + "</td><td style='" + tdStyle + c + "'>" + r.pedidos + "</td><td style='" + tdStyle + c + "'>S/ " + fmtMoney(r.total) + "</td><td style='" + tdStyle + c + "'>S/ " + fmtMoney(r.cobrado) + "</td><td style='" + tdStyle + c + "color:#777;'>" + r.anulPedidos + "</td></tr>";
+    });
+    html += "<tr><td style='" + tdStyle + "font-weight:800;'>TOTAL</td><td style='" + tdStyle + c + "font-weight:800;'>" + ind.activos.n + "</td><td style='" + tdStyle + c + "font-weight:800;'>S/ " + fmtMoney(ind.activos.importe) + "</td><td style='" + tdStyle + c + "font-weight:800;'>S/ " + fmtMoney(ind.activos.cobrado) + "</td><td style='" + tdStyle + c + "font-weight:800;color:#777;'>" + ind.anulado.n + "</td></tr>";
+    html += "</tbody></table>";
+
+    var detalle = pedidosTomadosFilasDetalle(rows);
+    html += '<div style="font-size:14px; font-weight:800; color:#c2660c; margin:14px 4px 4px;">DETALLE' + (pedidosTomadosInd ? " — " + esc(PEDIDOS_TOMADOS_IND_LABEL[pedidosTomadosInd]) : "") + '</div>';
+    html += '<table style="width:100%; border-collapse:collapse; font-size:11px; margin-top:4px;">';
+    html += '<thead><tr>' + ["Atendido por","N°","Tomado","Hora","Cliente","Origen","Modalidad","Productos","Entrega","Importe","Cobrado","Saldo","Estado"].map(function(h){ return '<th style="' + thStyle + '">' + h + '</th>'; }).join("") + '</tr></thead><tbody>';
+    detalle.forEach(function(r){
+      var gris = r.clase === "anulado" ? "color:#777;" : "";
+      html += "<tr>" + [esc(r.atendidoPor), esc(r.numero), esc(r.fechaToma), esc(r.hora), esc(r.cliente), esc(r.origenLabel), esc(r.modalidadLabel), esc(r.productos), esc(r.entregaTxt), fmtMoney(r.total), fmtMoney(r.cobrado), fmtMoney(r.saldo), esc(pedidosTomadosEstadoTxt(r))]
+        .map(function(v){ return "<td style='" + tdStyle + gris + "'>" + v + "</td>"; }).join("") + "</tr>";
     });
     html += "</tbody></table></div>";
     return html;
   }
-  function doPrintPedidosTomados(date){
-    var rows = buildPedidosTomadosRows(date);
-    if(rows.length === 0){ showToast("No se tomó ningún pedido este día."); return; }
+  function doPrintPedidosTomados(){
+    var f = pedidosTomadosFiltro();
+    var rows = buildPedidosTomadosRows(f);
+    if(rows.length === 0){ showToast("No hay pedidos tomados con estos filtros."); return; }
     setPrintOrientation(true);
     var area = document.getElementById("printArea");
-    area.innerHTML = buildPedidosTomadosHTML(date);
-    doWindowPrint("Pedidos tomados " + (date || ""));
+    area.innerHTML = buildPedidosTomadosHTML(f);
+    doWindowPrint("Pedidos tomados " + f.desde + (f.hasta !== f.desde ? " a " + f.hasta : ""));
   }
-  function doExportPedidosTomados(date){
+  function doExportPedidosTomados(){
     if(typeof XLSX === "undefined"){ showToast("No se pudo cargar el lector de Excel. Revisa tu conexión e intenta de nuevo."); return; }
-    var rows = buildPedidosTomadosRows(date);
-    if(rows.length === 0){ showToast("No hay pedidos tomados ese día para exportar."); return; }
+    var f = pedidosTomadosFiltro();
+    var rows = buildPedidosTomadosRows(f);
+    if(rows.length === 0){ showToast("No hay pedidos tomados con estos filtros para exportar."); return; }
     try{
-      var resumen = pedidosTomadosResumenPorPersona(rows);
+      var ind = pedidosTomadosIndicadores(rows), resumen = pedidosTomadosResumenPorPersona(rows), detalle = pedidosTomadosFilasDetalle(rows);
       var DARK = "5A3A22", ORANGE = "C2660C", BLUE = "4472C4", LIGHT = "F6E3BD";
-      var headers = ["Atendido por","N°","Hora","Cliente","Canal","Productos","Total S/","Pagado"];
-      var aoa = [];
-      aoa.push(["PANADERÍA CARMELITAS — PEDIDOS TOMADOS","","","","","","",""]);
-      aoa.push(["Todos los pedidos registrados este día, agrupados por quién los atendió.","","","","","","",""]);
-      aoa.push([fmtDateLabel(date),"","","","","","",""]);
-      aoa.push(["","","","","","","",""]);
-      var resumenTitleIdx = aoa.length;
-      aoa.push(["RESUMEN POR PERSONA","","","","","","",""]);
-      var resumenHeaderIdx = aoa.length;
-      aoa.push(["Atendido por","","Pedidos","","Total S/","","",""]);
-      var resumenFirstIdx = aoa.length;
-      resumen.forEach(function(r){ aoa.push([r.nombre,"",r.pedidos,"",round2(r.total),"","",""]); });
-      var totalPedidos = rows.length;
-      var totalGeneral = round2(rows.reduce(function(s, r){ return s + r.total; }, 0));
-      var resumenTotalIdx = aoa.length;
-      aoa.push(["TOTAL","",totalPedidos,"",totalGeneral,"","",""]);
-      aoa.push(["","","","","","","",""]);
-      var detalleTitleIdx = aoa.length;
-      aoa.push(["DETALLE","","","","","","",""]);
-      var headerRowIdx = aoa.length;
-      aoa.push(headers.slice());
-      var firstDataIdx = aoa.length;
-      rows.forEach(function(r){
-        aoa.push([r.atendidoPor, r.numero, r.hora, r.cliente, r.canal, r.productos, r.total, r.pagado ? "Sí" : "No"]);
+      var NC = 13, aoa = [], estilos = [];
+      function fila(arr){ while(arr.length < NC) arr.push(""); aoa.push(arr); return aoa.length - 1; }
+      estilos.push(["titulo", fila(["PANADERÍA CARMELITAS — PEDIDOS TOMADOS: CONTROL COMERCIAL"])]);
+      estilos.push(["sub", fila(["Fecha de referencia: día en que se tomó el pedido. " + pedidosTomadosFiltroTxt(f)])]);
+      estilos.push(["fecha", fila([pedidosTomadosPeriodoTxt(f)])]);
+      fila([]);
+      estilos.push(["seccion", fila(["CONTROL COMERCIAL"])]);
+      estilos.push(["cab", fila(["Categoría", "Pedidos", "Importe S/", "Cobrado S/", "Saldo pendiente S/"])]);
+      [["Pagados","pagado"],["Por pagar","porpagar"],["A crédito (no es cobro)","credito"]].forEach(function(k){
+        var b = ind[k[1]]; fila([k[0], b.n, b.importe, b.cobrado, b.saldo]);
       });
-      var lastDataIdx = aoa.length - 1;
-
+      estilos.push(["total", fila(["TOTAL ACTIVOS", ind.activos.n, ind.activos.importe, ind.activos.cobrado, ind.activos.saldo])]);
+      fila(["Anulados (aparte, no suman)", ind.anulado.n, ind.anulado.importe, "", ""]);
+      fila([]);
+      estilos.push(["seccion", fila(["RESUMEN POR PERSONA (pedidos activos)"])]);
+      estilos.push(["cab", fila(["Atendido por", "Pedidos", "Total S/", "Cobrado S/", "Anulados"])]);
+      resumen.forEach(function(r){ fila([r.nombre, r.pedidos, r.total, r.cobrado, r.anulPedidos]); });
+      estilos.push(["total", fila(["TOTAL", ind.activos.n, ind.activos.importe, ind.activos.cobrado, ind.anulado.n])]);
+      fila([]);
+      estilos.push(["seccion", fila(["DETALLE" + (pedidosTomadosInd ? " — " + PEDIDOS_TOMADOS_IND_LABEL[pedidosTomadosInd] : "")])]);
+      var headers = ["Atendido por","N°","Tomado","Hora","Cliente","Origen","Modalidad","Productos","Entrega","Importe","Cobrado","Saldo","Estado"];
+      estilos.push(["cab", fila(headers.slice())]);
+      var primera = aoa.length;
+      detalle.forEach(function(r){ fila([r.atendidoPor, r.numero, r.fechaToma, r.hora, r.cliente, r.origenLabel, r.modalidadLabel, r.productos, r.entregaTxt, r.total, r.cobrado, r.saldo, pedidosTomadosEstadoTxt(r)]); });
+      var ultima = aoa.length - 1;
       var ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws["!cols"] = [{wch:18},{wch:9},{wch:9},{wch:20},{wch:14},{wch:45},{wch:11},{wch:9}];
-      var merges = [
-        { s:{r:0,c:0}, e:{r:0,c:7} },
-        { s:{r:1,c:0}, e:{r:1,c:7} },
-        { s:{r:2,c:0}, e:{r:2,c:7} },
-        { s:{r:resumenTitleIdx,c:0}, e:{r:resumenTitleIdx,c:7} },
-        { s:{r:resumenHeaderIdx,c:0}, e:{r:resumenHeaderIdx,c:1} },
-        { s:{r:resumenHeaderIdx,c:2}, e:{r:resumenHeaderIdx,c:3} },
-        { s:{r:resumenHeaderIdx,c:4}, e:{r:resumenHeaderIdx,c:5} },
-        { s:{r:resumenTotalIdx,c:0}, e:{r:resumenTotalIdx,c:1} },
-        { s:{r:resumenTotalIdx,c:2}, e:{r:resumenTotalIdx,c:3} },
-        { s:{r:resumenTotalIdx,c:4}, e:{r:resumenTotalIdx,c:5} },
-        { s:{r:detalleTitleIdx,c:0}, e:{r:detalleTitleIdx,c:7} }
-      ];
-      resumen.forEach(function(r, i){
-        var ri = resumenFirstIdx + i;
-        merges.push({ s:{r:ri,c:0}, e:{r:ri,c:1} });
-        merges.push({ s:{r:ri,c:2}, e:{r:ri,c:3} });
-        merges.push({ s:{r:ri,c:4}, e:{r:ri,c:5} });
-      });
-      ws["!merges"] = merges;
-
+      ws["!cols"] = [{wch:24},{wch:10},{wch:11},{wch:11},{wch:22},{wch:10},{wch:16},{wch:44},{wch:22},{wch:10},{wch:10},{wch:10},{wch:30}];
       try{
-        var ref;
-        ref = XLSX.utils.encode_cell({r:0,c:0});
-        if(ws[ref]) ws[ref].s = { font:{ bold:true, underline:true, sz:14, color:{rgb:ORANGE} }, alignment:{ horizontal:"center" } };
-        ref = XLSX.utils.encode_cell({r:1,c:0});
-        if(ws[ref]) ws[ref].s = { font:{ italic:true, sz:10, color:{rgb:"666666"} }, alignment:{ horizontal:"center" } };
-        ref = XLSX.utils.encode_cell({r:2,c:0});
-        if(ws[ref]) ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:DARK} }, alignment:{ horizontal:"center" } };
-        ref = XLSX.utils.encode_cell({r:resumenTitleIdx,c:0});
-        if(ws[ref]) ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:ORANGE} } };
-        [0,2,4].forEach(function(c){
-          var href = XLSX.utils.encode_cell({r:resumenHeaderIdx, c:c});
-          if(ws[href]) ws[href].s = { font:{ bold:true, color:{rgb:"FFFFFF"} }, fill:{ fgColor:{rgb:BLUE} }, alignment:{ horizontal:"center" } };
-        });
-        resumen.forEach(function(r, i){
-          var ri = resumenFirstIdx + i;
-          [0,2,4].forEach(function(c){
-            var rref = XLSX.utils.encode_cell({r:ri, c:c});
-            if(ws[rref]) ws[rref].s = { font:{ sz:10 }, alignment:{ horizontal: c===0 ? "left" : "center" } };
-          });
-        });
-        [0,2,4].forEach(function(c){
-          var tref = XLSX.utils.encode_cell({r:resumenTotalIdx, c:c});
-          if(ws[tref]) ws[tref].s = { font:{ bold:true, color:{rgb:DARK} }, alignment:{ horizontal: c===0 ? "left" : "center" }, fill:{ fgColor:{rgb:LIGHT} } };
-        });
-        ref = XLSX.utils.encode_cell({r:detalleTitleIdx,c:0});
-        if(ws[ref]) ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:ORANGE} } };
-        for(var hc=0; hc<headers.length; hc++){
-          ref = XLSX.utils.encode_cell({r:headerRowIdx, c:hc});
-          if(ws[ref]) ws[ref].s = { font:{ bold:true, color:{rgb:"FFFFFF"} }, fill:{ fgColor:{rgb:BLUE} }, alignment:{ horizontal:"center" } };
-        }
-        for(var ri2=firstDataIdx; ri2<=lastDataIdx; ri2++){
-          for(var ci=0; ci<headers.length; ci++){
-            ref = XLSX.utils.encode_cell({r:ri2, c:ci});
+        estilos.forEach(function(e){
+          for(var c = 0; c < NC; c++){
+            var ref = XLSX.utils.encode_cell({ r:e[1], c:c });
             if(!ws[ref]) continue;
+            if(e[0] === "titulo") ws[ref].s = { font:{ bold:true, underline:true, sz:14, color:{rgb:ORANGE} } };
+            else if(e[0] === "sub") ws[ref].s = { font:{ italic:true, sz:10, color:{rgb:"666666"} } };
+            else if(e[0] === "fecha") ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:DARK} } };
+            else if(e[0] === "seccion") ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:ORANGE} } };
+            else if(e[0] === "cab") ws[ref].s = { font:{ bold:true, color:{rgb:"FFFFFF"} }, fill:{ fgColor:{rgb:BLUE} }, alignment:{ horizontal:"center" } };
+            else if(e[0] === "total") ws[ref].s = { font:{ bold:true, color:{rgb:DARK} }, fill:{ fgColor:{rgb:LIGHT} } };
+          }
+        });
+        for(var ri = primera; ri <= ultima; ri++){
+          for(var ci = 0; ci < NC; ci++){
+            var ref2 = XLSX.utils.encode_cell({ r:ri, c:ci });
+            if(!ws[ref2]) continue;
             var st = { font:{ sz:10 } };
-            if(ci === 1 || ci === 2 || ci === 6 || ci === 7) st.alignment = { horizontal:"center" };
-            if((ri2 - firstDataIdx) % 2 === 1) st.fill = { fgColor:{rgb:"FBF7F0"} };
-            ws[ref].s = st;
+            if((ri - primera) % 2 === 1) st.fill = { fgColor:{rgb:"FBF7F0"} };
+            ws[ref2].s = st;
           }
         }
       }catch(e){}
-
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Pedidos tomados");
-      XLSX.writeFile(wb, "pedidos-tomados-" + date + ".xlsx");
+      XLSX.writeFile(wb, "pedidos-tomados-" + f.desde + (f.hasta !== f.desde ? "_" + f.hasta : "") + ".xlsx");
       showToast("Reporte descargado.");
     }catch(err){
       showToast("No se pudo generar el archivo. Intenta de nuevo.");
     }
   }
-  // Vista de pantalla de "Pedidos tomados" (set-2026, "REORGANIZACIÓN VISUAL -- MÓDULO
-  // PEDIDOS", pedido de Jessica: "la pantalla principal debe ser más ejecutiva... no es
-  // necesario tener permanentemente desplegado el enorme detalle de todos los pedidos").
-  // Reusa EXACTAMENTE los mismos datos/cálculos de siempre (buildPedidosTomadosRows,
-  // pedidosTomadosResumenPorPersona) -- nada nuevo se calcula acá, solo se presenta distinto:
-  // primero un resumen ejecutivo, después una fila por persona, y el detalle completo de una
-  // persona puntual se despliega solo al pedirlo con "Ver detalle" (pedidosTomadosPersonaAbierta).
-  // La impresión y el Excel siguen usando buildPedidosTomadosHTML/doExportPedidosTomados tal
-  // cual, con el resumen por persona + detalle completo de siempre -- eso NO cambió.
+
+  // Pantalla "Pedidos tomados": filtros -> resumen general -> indicadores seleccionables ->
+  // listado del indicador elegido -> desglose por trabajador (con "Ver detalle", como siempre).
   function buildPedidosTomadosView(){
     var wrap = document.createElement("div");
     var card = document.createElement("div");
@@ -16757,132 +17026,143 @@ var TRIPLES = [
     card.appendChild(pedidosSecHead("tomados", h2));
     var hint = document.createElement("div");
     hint.className = "hint";
-    hint.textContent = "Todos los pedidos que se registraron en el sistema este día (sin importar para cuándo son), agrupados por quién los atendió — para revisar al cerrar el día cuánto tomó cada persona.";
+    hint.textContent = "Control comercial de los pedidos que se registraron en el sistema (por el día en que se TOMARON, sin importar para cuándo son ni cuándo se pagan): cuántos están pagados, por pagar, a crédito o anulados.";
     card.appendChild(hint);
 
-    var dateRow = document.createElement("div");
-    dateRow.className = "field";
-    dateRow.style.maxWidth = "260px";
-    dateRow.style.margin = "1rem 0";
-    var dl = document.createElement("label");
-    dl.textContent = "Fecha en que se tomó el pedido";
-    dateRow.appendChild(dl);
-    var dateInput = document.createElement("input");
-    dateInput.type = "date";
-    dateInput.value = pedidosTomadosDate || todayISO();
-    dateInput.addEventListener("change", function(){
-      pedidosTomadosDate = dateInput.value || todayISO();
-      pedidosTomadosPersonaAbierta = null;
-      renderPanel();
-    });
-    dateRow.appendChild(dateInput);
-    card.appendChild(dateRow);
-
-    var targetDate = pedidosTomadosDate || todayISO();
+    var f = pedidosTomadosFiltro();
+    var filtros = document.createElement("div");
+    filtros.className = "pedidos-filtros tom-filtros";
+    function colCampo(titulo, nodo){
+      var col = document.createElement("div"); col.className = "pedidos-filtros-col";
+      var l = document.createElement("div"); l.className = "field-group-label"; l.textContent = titulo; col.appendChild(l);
+      col.appendChild(nodo); return col;
+    }
+    function campoFecha(valor, cls, onCh){
+      var i = document.createElement("input"); i.type = "date"; i.className = cls; i.value = valor;
+      i.addEventListener("change", function(){ onCh(i.value); pedidosTomadosPersonaAbierta = null; renderPanel(); });
+      return i;
+    }
+    filtros.appendChild(colCampo("Tomados desde", campoFecha(f.desde, "tom-desde", function(v){ pedidosTomadosDate = v || todayISO(); })));
+    filtros.appendChild(colCampo("Hasta (opcional)", campoFecha(pedidosTomadosHasta, "tom-hasta", function(v){ pedidosTomadosHasta = v || ""; })));
+    var personas = {};
+    buildPedidosTomadosRows(f, true).forEach(function(r){ personas[r.atendidoPor] = true; });
+    var selResp = document.createElement("select"); selResp.className = "tom-resp";
+    selResp.innerHTML = "<option value='todos'>Todos</option>" + Object.keys(personas).sort().map(function(n){ return "<option value=\"" + esc(n) + "\"" + (f.resp === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    if(f.resp !== "todos" && !personas[f.resp]) selResp.innerHTML += "<option value=\"" + esc(f.resp) + "\" selected>" + esc(f.resp) + "</option>";
+    selResp.addEventListener("change", function(){ pedidosTomadosResp = selResp.value; pedidosTomadosPersonaAbierta = null; renderPanel(); });
+    filtros.appendChild(colCampo("Responsable", selResp));
+    function segmento(opciones, actual, onPick){
+      var seg = document.createElement("div"); seg.className = "shift-toggle";
+      opciones.forEach(function(o){
+        var b = document.createElement("button"); b.type = "button"; b.className = "shift-btn" + (actual === o[0] ? " active" : ""); b.textContent = o[1];
+        b.addEventListener("click", function(){ onPick(o[0]); pedidosTomadosPersonaAbierta = null; renderPanel(); });
+        seg.appendChild(b);
+      });
+      return seg;
+    }
+    filtros.appendChild(colCampo("Origen", segmento([["todos","Todos"],["tienda","Tienda"],["whatsapp","WhatsApp"],["sinorigen","Sin origen"]], f.origen, function(v){ pedidosTomadosOrigen = v; })));
+    filtros.appendChild(colCampo("Modalidad", segmento([["todas","Todas"],["delivery","Delivery"],["recojo","Recojo en tienda"]], f.modal, function(v){ pedidosTomadosModal = v; })));
+    card.appendChild(filtros);
 
     var btnRow = document.createElement("div");
-    btnRow.style.display = "flex";
-    btnRow.style.gap = ".5rem";
-    btnRow.style.flexWrap = "wrap";
-    btnRow.style.margin = "0 0 1.1rem";
+    btnRow.style.cssText = "display:flex; gap:.5rem; flex-wrap:wrap; margin:.2rem 0 1.1rem;";
     var printBtn = document.createElement("button");
-    printBtn.type = "button";
-    printBtn.className = "btn btn-sm";
-    printBtn.textContent = "🖨️ Imprimir esta vista";
-    printBtn.addEventListener("click", function(){ doPrintPedidosTomados(targetDate); });
+    printBtn.type = "button"; printBtn.className = "btn btn-sm"; printBtn.textContent = "🖨️ Imprimir esta vista";
+    printBtn.addEventListener("click", function(){ doPrintPedidosTomados(); });
     btnRow.appendChild(printBtn);
     var excelBtn = document.createElement("button");
-    excelBtn.type = "button";
-    excelBtn.className = "btn btn-sm";
-    excelBtn.textContent = "📊 Descargar Excel";
-    excelBtn.addEventListener("click", function(){ doExportPedidosTomados(targetDate); });
+    excelBtn.type = "button"; excelBtn.className = "btn btn-sm"; excelBtn.textContent = "📊 Descargar Excel";
+    excelBtn.addEventListener("click", function(){ doExportPedidosTomados(); });
     btnRow.appendChild(excelBtn);
     card.appendChild(btnRow);
 
-    var rows = buildPedidosTomadosRows(targetDate);
+    var rows = buildPedidosTomadosRows(f);
     if(rows.length === 0){
       var empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "No se tomó ningún pedido este día.";
+      empty.textContent = "No se tomó ningún pedido con estos filtros.";
       card.appendChild(empty);
       wrap.appendChild(card);
       return wrap;
     }
-
+    var ind = pedidosTomadosIndicadores(rows);
     var resumen = pedidosTomadosResumenPorPersona(rows);
-    var totalGeneral = round2(rows.reduce(function(s, r){ return s + r.total; }, 0));
-    // set-2026, puntos 6 y 10 del ajuste integral: "Monto registrado" de arriba puede incluir
-    // pagados + a crédito + pendientes revueltos -- por eso NO es dinero ya cobrado, y se separan
-    // estos tres sin duplicar ningún monto entre ellos (estadoCodigo es uno solo por pedido, ver
-    // pedidoEstadoComercial: nunca "pagado" y "credito" a la vez).
-    var pagadoRows = rows.filter(function(r){ return r.estadoCodigo === PEDIDO_COMERCIAL_PAGADO; });
-    var creditoRows = rows.filter(function(r){ return r.estadoCodigo === PEDIDO_COMERCIAL_CREDITO; });
-    var faltaRows = rows.filter(function(r){ return r.estadoCodigo === PEDIDO_COMERCIAL_FALTA; });
-    var pagadoTotal = round2(pagadoRows.reduce(function(s, r){ return s + r.total; }, 0));
-    var creditoTotal = round2(creditoRows.reduce(function(s, r){ return s + r.total; }, 0));
-    var faltaTotal = round2(faltaRows.reduce(function(s, r){ return s + r.total; }, 0));
 
-    var statRow = document.createElement("div");
-    statRow.className = "stat-row";
-    function stat(label, value, iconColor, iconSvg, cls){
-      var t = document.createElement("div");
-      t.className = "stat-tile";
-      if(iconSvg) t.appendChild(pedidosIconBadgeCustom(iconColor, iconSvg, true));
-      var body = document.createElement("div");
-      body.className = "stat-tile-body";
-      body.innerHTML = "<div class='stat-tile-label'>" + esc(label) + "</div><div class='stat-tile-value" + (cls ? " " + cls : "") + "'>" + esc(value) + "</div>";
-      t.appendChild(body);
+    function tile(label, valor, sub, cls, ind2){
+      var t = document.createElement(ind2 ? "button" : "div");
+      if(ind2) t.type = "button";
+      t.className = "stat-tile" + (ind2 ? " tom-ind" + (pedidosTomadosInd === ind2 ? " sel" : "") : "");
+      if(ind2) t.setAttribute("data-ind", ind2);
+      t.innerHTML = "<div class='stat-tile-body'><div class='stat-tile-label'>" + esc(label) + "</div><div class='stat-tile-value" + (cls ? " " + cls : "") + "'>" + valor + "</div>" + (sub ? "<div class='entrega-secundaria'>" + sub + "</div>" : "") + "</div>";
+      if(ind2) t.addEventListener("click", function(){ pedidosTomadosInd = (pedidosTomadosInd === ind2) ? null : ind2; renderPanel(); });
       return t;
     }
-    statRow.appendChild(stat("Pedidos del día", String(rows.length),
-      "almendra", "<rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1'/><path d='M9 11h6M9 15h6'/>"));
-    statRow.appendChild(stat("Monto registrado", "S/ " + fmt(totalGeneral),
-      "caramelo", "<circle cx='12' cy='12' r='8.2'/><path d='M12 7.5v9M9.3 15c.3 1 1.3 1.6 2.7 1.6 1.7 0 2.8-.8 2.8-2 0-1.3-1.2-1.7-2.8-2-1.6-.3-2.7-.8-2.7-2 0-1.1 1-1.9 2.7-1.9 1.3 0 2.3.5 2.6 1.4'/>"));
-    statRow.appendChild(stat("Personas que tomaron pedidos", String(resumen.length),
-      "mocca", "<circle cx='9' cy='8' r='3'/><path d='M3 20c0-3 2.6-5 6-5s6 2 6 5'/><circle cx='17' cy='9' r='2.3'/><path d='M15.3 13.3c2.2.5 3.6 2 4.1 3.9'/>"));
-    statRow.appendChild(stat("🟢 Pagado", pagadoRows.length + " pedidos · S/ " + fmt(pagadoTotal),
-      "espresso", "<circle cx='12' cy='12' r='8.5'/><path d='M8.5 12.5 11 15l4.5-6'/>", "good"));
-    statRow.appendChild(stat("🔵 A crédito", creditoRows.length + " pedidos · S/ " + fmt(creditoTotal),
-      "cafe", "<circle cx='12' cy='8' r='3.2'/><path d='M12 11.5v7M9 15.5h6'/>", "credito"));
-    statRow.appendChild(stat("🔴 Falta pagar", faltaRows.length + " pedidos · S/ " + fmt(faltaTotal),
-      "vainilla", "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5v6M12 16.3h.01'/>", "bad"));
-    card.appendChild(statRow);
+    var resumenRow = document.createElement("div");
+    resumenRow.className = "stat-row tom-resumen";
+    resumenRow.appendChild(tile("Pedidos activos", String(ind.activos.n), "No incluye anulados"));
+    resumenRow.appendChild(tile("Monto registrado", "S/ " + fmt(ind.activos.importe), "Importe de los pedidos activos"));
+    resumenRow.appendChild(tile("Cobrado", "S/ " + fmt(ind.activos.cobrado), "Solo lo efectivamente pagado", "good"));
+    resumenRow.appendChild(tile("Saldo pendiente", "S/ " + fmt(ind.activos.saldo), "Por pagar + crédito por cobrar", ind.activos.saldo ? "bad" : ""));
+    resumenRow.appendChild(tile("Personas que tomaron pedidos", String(resumen.filter(function(r){ return r.pedidos > 0; }).length), ""));
+    card.appendChild(resumenRow);
 
+    var lbl = document.createElement("div"); lbl.className = "camp-sub-title"; lbl.textContent = "Toca una categoría para ver sus pedidos";
+    card.appendChild(lbl);
+    var indRow = document.createElement("div");
+    indRow.className = "stat-row tom-indicadores";
+    indRow.appendChild(tile("🟢 Pagados", ind.pagado.n + " <span class='camp-unit'>pedido" + (ind.pagado.n === 1 ? "" : "s") + "</span>", "Cobrado S/ " + fmt(ind.pagado.cobrado), "good", "pagado"));
+    indRow.appendChild(tile("🔴 Por pagar", ind.porpagar.n + " <span class='camp-unit'>pedido" + (ind.porpagar.n === 1 ? "" : "s") + "</span>", "Saldo S/ " + fmt(ind.porpagar.saldo), "bad", "porpagar"));
+    indRow.appendChild(tile("🔵 A crédito", ind.credito.n + " <span class='camp-unit'>pedido" + (ind.credito.n === 1 ? "" : "s") + "</span>", "Por cobrar S/ " + fmt(ind.credito.saldo) + " (no es cobro)", "credito", "credito"));
+    indRow.appendChild(tile("⚪ Anulados", ind.anulado.n + " <span class='camp-unit'>pedido" + (ind.anulado.n === 1 ? "" : "s") + "</span>", "S/ " + fmt(ind.anulado.importe) + " aparte, no suman", "", "anulado"));
+    card.appendChild(indRow);
+
+    if(pedidosTomadosInd){
+      var lista = rows.filter(function(r){ return r.clase === pedidosTomadosInd; });
+      var t0 = document.createElement("div"); t0.className = "camp-sub-title";
+      t0.textContent = PEDIDOS_TOMADOS_IND_LABEL[pedidosTomadosInd] + " (" + lista.length + ")";
+      card.appendChild(t0);
+      var tw = document.createElement("div"); tw.className = "table-wrap";
+      var h = "<table class='data-table tom-lista'><thead><tr><th>N.º orden</th><th>Cliente</th><th>Tomado</th><th>Entrega</th><th>Responsable</th><th>Importe</th><th>Cobrado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>";
+      lista.forEach(function(r){
+        h += "<tr class='" + (r.clase === "anulado" ? "camp-fila-anulado" : "") + "'><td><strong>" + esc(r.numero) + "</strong></td><td>" + esc(r.cliente) + "</td><td>" + esc(r.fechaToma) + " · " + esc(r.hora) + "</td><td>" + esc(r.entregaTxt) + "</td><td>" + esc(r.atendidoPor) + "</td><td>S/ " + fmt(r.total) + "</td><td>S/ " + fmt(r.cobrado) + "</td><td>S/ " + fmt(r.saldo) + "</td><td>" + esc(pedidosTomadosEstadoTxt(r)) +
+          (r.clase === "anulado" && r.motivoAnulacion ? "<div class='entrega-secundaria'>Motivo: " + esc(r.motivoAnulacion) + "</div>" : "") + "</td></tr>";
+      });
+      tw.innerHTML = h + "</tbody></table>";
+      card.appendChild(tw);
+    }
+
+    var t1 = document.createElement("div"); t1.className = "camp-sub-title"; t1.textContent = "Por persona que tomó el pedido";
+    card.appendChild(t1);
     var resumenTableWrap = document.createElement("div");
     resumenTableWrap.className = "table-wrap";
     var resumenTable = document.createElement("table");
     resumenTable.className = "data-table";
-    resumenTable.innerHTML = "<thead><tr><th>Persona</th><th>Cantidad de pedidos</th><th>Total</th><th></th></tr></thead><tbody></tbody>";
+    resumenTable.innerHTML = "<thead><tr><th>Persona</th><th>Cantidad de pedidos</th><th>Total</th><th>Cobrado</th><th></th></tr></thead><tbody></tbody>";
     var resumenTbody = resumenTable.querySelector("tbody");
     resumen.forEach(function(r){
       var abierto = pedidosTomadosPersonaAbierta === r.nombre;
       var tr = document.createElement("tr");
-      // set-2026, punto 7: debajo del nombre, discreto (texto chico, no otra columna ancha), solo
-      // lo que corresponda -- si no tiene ningún pendiente ni crédito, no se muestra nada extra.
       var subLineas = "";
       if(r.faltaPedidos > 0) subLineas += "<div class='entrega-secundaria' style='color:var(--bad);'>🔴 " + r.faltaPedidos + " pendiente" + (r.faltaPedidos === 1 ? "" : "s") + " · S/ " + fmt(r.faltaTotal) + "</div>";
       if(r.creditoPedidos > 0) subLineas += "<div class='entrega-secundaria' style='color:#1a5fb4;'>🔵 " + r.creditoPedidos + " a crédito · S/ " + fmt(r.creditoTotal) + "</div>";
+      if(r.anulPedidos > 0) subLineas += "<div class='entrega-secundaria'>⚪ " + r.anulPedidos + " anulado" + (r.anulPedidos === 1 ? "" : "s") + " (aparte)</div>";
       tr.innerHTML = "<td><strong>" + esc(r.nombre) + "</strong>" + subLineas + "</td>" +
         "<td>" + r.pedidos + "</td>" +
-        "<td>S/ " + fmt(r.total) + "</td>" +
+        "<td>S/ " + fmt(r.total) + "</td><td>S/ " + fmt(r.cobrado) + "</td>" +
         "<td><button type='button' class='btn btn-sm pedidos-tomados-ver-detalle' data-nombre=\"" + esc(r.nombre) + "\">" + (abierto ? "Ocultar detalle ▴" : "Ver detalle ▾") + "</button></td>";
       resumenTbody.appendChild(tr);
       if(abierto){
         var detTr = document.createElement("tr");
         var detRows = rows.filter(function(x){ return x.atendidoPor === r.nombre; });
         var detHtml = "<div class='table-wrap' style='margin-top:.4rem;'><table class='data-table'>" +
-          "<thead><tr><th>N°</th><th>Hora</th><th>Cliente</th><th>Canal</th><th>Productos</th><th>Total</th><th>Estado</th></tr></thead><tbody>";
+          "<thead><tr><th>N°</th><th>Tomado</th><th>Cliente</th><th>Canal</th><th>Productos</th><th>Importe</th><th>Estado</th></tr></thead><tbody>";
         detRows.forEach(function(d){
-          // set-2026: antes solo Sí/No (binario) -- ahora el estado comercial de 3 vías, para no
-          // volver a mostrar "No" (que se lee como falta pagar) a un cliente con crédito autorizado.
-          var estTxt = d.estadoCodigo === PEDIDO_COMERCIAL_PAGADO ? "🟢 Pagado"
-            : d.estadoCodigo === PEDIDO_COMERCIAL_CREDITO ? "🔵 Crédito " + d.estadoDias + "D"
-            : "🔴 Falta pagar";
-          detHtml += "<tr><td>" + esc(d.numero) + "</td><td>" + esc(d.hora) + "</td><td>" + esc(d.cliente) + "</td><td>" + esc(d.canal) + "</td>" +
+          var estTxt = d.clase === "pagado" ? "🟢 Pagado" : (d.clase === "credito" ? "🔵 Crédito " + d.estadoDias + "D" : (d.clase === "anulado" ? "⚪ Anulado" : "🔴 Falta pagar"));
+          detHtml += "<tr class='" + (d.clase === "anulado" ? "camp-fila-anulado" : "") + "'><td>" + esc(d.numero) + "</td><td>" + esc(d.fechaToma) + " · " + esc(d.hora) + "</td><td>" + esc(d.cliente) + "</td><td>" + esc(d.canal) + "</td>" +
             "<td class='pedido-productos-cell'>" + esc(d.productos) + "</td><td>S/ " + fmt(d.total) + "</td><td>" + estTxt + "</td></tr>";
         });
         detHtml += "</tbody></table></div>";
-        detTr.innerHTML = "<td colspan='4'>" + detHtml + "</td>";
+        detTr.innerHTML = "<td colspan='5'>" + detHtml + "</td>";
         resumenTbody.appendChild(detTr);
       }
     });
@@ -18321,57 +18601,285 @@ var TRIPLES = [
     });
     return { productos: productos, fechas: Object.keys(fechas).sort() };
   }
+  // Req. 04: ahora delega en el constructor con periodo a elección (ver buildComprometidoPeriodo).
+  // La versión anterior (solo "próximos 45 días") queda más abajo como produccionAreaComprometido().
   function buildProduccionAreaComprometido(areaKey){
-    var card = paEl("div", "pa-comp");
-    var datos = produccionAreaComprometido(areaKey);
-    var claves = Object.keys(datos.productos).sort();
-    card.appendChild(paEl("h3", "", "Cantidades comprometidas — " + produccionAreaLabel(areaKey)));
-    card.appendChild(paEl("div", "hint", "Suma de los pedidos de los próximos " + PROD_AREA_HORIZONTE_DIAS + " días (sin contar anulados). Si fijas una capacidad diaria por producto, el sistema marca en rojo los días en que lo pedido la supera."));
+    return buildComprometidoPeriodo(areaKey);
+  }
+
+  // =========================================================================================
+  // Req. 04 (dic-2026): COMPROMETIDO POR FECHA con periodo a elección
+  // Antes solo se veían los próximos 45 días. Ahora se puede consultar un periodo concreto
+  // (fecha inicial y final, ambas INCLUIDAS, sobre la fecha de ENTREGA -- no la de toma) con
+  // accesos rápidos: Hoy, Mañana, Próximos 7 días, y cada campaña (Navidad, Fin de año...).
+  // Por defecto sigue mostrando "Próximos 45 días", como hasta ahora.
+  // Clasificación aprobada por administración:
+  //   Pagado y Crédito autorizado -> producción COMPROMETIDA (es lo que se suma)
+  //   Pendiente de pago           -> "demanda potencial", se muestra APARTE y no se suma
+  //   Anulado                     -> no cuenta
+  // Usa las mismas líneas de pedido de "Producción por día" (cada fecha de un pedido masivo cuenta
+  // en su propia fecha; en la vista de todas las áreas una línea se cuenta UNA sola vez aunque
+  // vaya a varias áreas). Las capacidades diarias y sus alertas siguen igual (no son límites de
+  // entrega: no bloquean ningún pedido).
+  // =========================================================================================
+  var compRapido = "45d";            // hoy | manana | 7d | 45d | camp:<id> | custom
+  var compDesde = "";
+  var compHasta = "";
+  var compBusca = "";
+  var compSel = null;                // { k: claveProducto, f: fecha|null }
+
+  function compRango(){
+    var hoy = todayISO();
+    var d, h;
+    if(compRapido === "hoy"){ d = hoy; h = hoy; }
+    else if(compRapido === "manana"){ d = addDaysISO(hoy, 1); h = d; }
+    else if(compRapido === "7d"){ d = hoy; h = addDaysISO(hoy, 6); }
+    else if(compRapido.indexOf("camp:") === 0){
+      var c = campGet(compRapido.slice(5));
+      if(c){ d = c.desde; h = c.hasta; } else { d = hoy; h = addDaysISO(hoy, PROD_AREA_HORIZONTE_DIAS); }
+    }
+    else if(compRapido === "custom" && /^\d{4}-\d{2}-\d{2}$/.test(compDesde) && /^\d{4}-\d{2}-\d{2}$/.test(compHasta)){ d = compDesde; h = compHasta; }
+    else { d = hoy; h = addDaysISO(hoy, PROD_AREA_HORIZONTE_DIAS); }
+    if(h < d){ var t = d; d = h; h = t; }
+    return [d, h];
+  }
+  function compNorm(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function compEstadoLabel(clase){
+    return clase === "pagado" ? "Pagado" : (clase === "credito" ? "Crédito autorizado" : "Por pagar (potencial)");
+  }
+  // Datos del periodo: lineas ya clasificadas + totales por producto y por fecha.
+  function compDatos(areaKey, desde, hasta){
+    var todas = produccionAreaLineas(areaKey === "*" ? "*" : areaKey, desde, hasta);
+    var vistos = {}, lineas = [];
+    todas.forEach(function(l){
+      if(!l.p || l.anulado) return;
+      var clase = campClase(l.p);
+      if(clase === "anulado") return;
+      if(areaKey === "*"){
+        var dk = l.recId.split("__").slice(1).join("__");
+        if(vistos[dk]) return;
+        vistos[dk] = true;
+      }
+      l.clase = clase;
+      l.comprometida = (clase === "pagado" || clase === "credito");
+      lineas.push(l);
+    });
+    var productos = {}, fechas = {};
+    lineas.forEach(function(l){
+      var k = produccionAreaClave(l.producto);
+      if(!productos[k]) productos[k] = { k:k, nombre:l.producto, unidad:l.unidad, porFecha:{}, conf:0, pot:0, lineas:[] };
+      var pf = productos[k].porFecha[l.fecha] || (productos[k].porFecha[l.fecha] = { conf:0, pot:0 });
+      if(l.comprometida){ pf.conf += l.cantidad; productos[k].conf += l.cantidad; }
+      else { pf.pot += l.cantidad; productos[k].pot += l.cantidad; }
+      productos[k].lineas.push(l);
+      fechas[l.fecha] = true;
+    });
+    return { lineas: lineas, productos: productos, fechas: Object.keys(fechas).sort() };
+  }
+  function compFiltrarProductos(datos){
+    var q = compNorm(compBusca).trim();
+    return Object.keys(datos.productos).filter(function(k){
+      return !q || compNorm(datos.productos[k].nombre).indexOf(q) !== -1;
+    }).sort(function(a, b){ return compNorm(datos.productos[a].nombre).localeCompare(compNorm(datos.productos[b].nombre)); });
+  }
+  function compLineasSel(datos){
+    if(!compSel || !datos.productos[compSel.k]) return [];
+    return datos.productos[compSel.k].lineas.filter(function(l){ return !compSel.f || l.fecha === compSel.f; })
+      .sort(function(a, b){ return a.fecha !== b.fecha ? (a.fecha < b.fecha ? -1 : 1) : String(a.hora || "99").localeCompare(String(b.hora || "99")); });
+  }
+
+  function buildComprometidoPeriodo(areaKey){
+    var card = paEl("div", "pa-comp pa-comp-periodo");
+    var etiqueta = areaKey === "*" ? "todas las áreas" : produccionAreaLabel(areaKey);
+    card.appendChild(paEl("h3", "", "Comprometido por fecha — " + etiqueta));
+    card.appendChild(paEl("div", "hint", "Producción comprometida = pedidos pagados o con crédito autorizado. Los pendientes de pago se muestran aparte como demanda potencial y no se suman; los anulados no cuentan. El periodo incluye ambos días y se aplica a la fecha de ENTREGA."));
+
+    // --- selector de periodo ---
+    var rango = compRango();
+    var barra = paEl("div", "comp-barra");
+    var rap = paEl("div", "comp-rapidos");
+    var botones = [["hoy","Hoy"],["manana","Mañana"],["7d","Próximos 7 días"],["45d","Próximos " + PROD_AREA_HORIZONTE_DIAS + " días"]];
+    campList().forEach(function(c){ botones.push(["camp:" + c.id, c.nombre]); });
+    botones.forEach(function(bt){
+      var b = paEl("button", "pa-modo" + (compRapido === bt[0] ? " active" : ""), bt[1]);
+      b.type = "button"; b.setAttribute("data-rapido", bt[0]);
+      b.addEventListener("click", function(){ compRapido = bt[0]; compSel = null; renderPanel(); });
+      rap.appendChild(b);
+    });
+    barra.appendChild(rap);
+    var fechas = paEl("div", "comp-fechas");
+    function campoFecha(lbl, valor, cls, onCh){
+      var l = paEl("label", "pa-fecha-caja"); l.appendChild(paEl("small", "", lbl));
+      var i = document.createElement("input"); i.type = "date"; i.className = "pa-fecha-input " + cls; i.value = valor;
+      i.addEventListener("change", function(){ if(!i.value) return; onCh(i.value); compRapido = "custom"; compSel = null; renderPanel(); });
+      l.appendChild(i); return l;
+    }
+    fechas.appendChild(campoFecha("Desde (entrega)", rango[0], "comp-desde", function(v){ compDesde = v; compHasta = (compRapido === "custom" && compHasta) ? compHasta : rango[1]; }));
+    fechas.appendChild(campoFecha("Hasta (entrega)", rango[1], "comp-hasta", function(v){ compHasta = v; compDesde = (compRapido === "custom" && compDesde) ? compDesde : rango[0]; }));
+    var bus = document.createElement("input");
+    bus.type = "search"; bus.className = "pa-buscar pa-input comp-buscar"; bus.id = "compBuscarInput"; bus.placeholder = "Buscar producto…"; bus.value = compBusca;
+    bus.addEventListener("input", function(){
+      compBusca = bus.value;
+      var pos = bus.selectionStart;
+      renderPanel();
+      var otra = document.getElementById("compBuscarInput");
+      if(otra){ otra.focus(); try{ otra.setSelectionRange(pos, pos); }catch(e){} }
+    });
+    fechas.appendChild(bus);
+    barra.appendChild(fechas);
+    card.appendChild(barra);
+
+    var datos = compDatos(areaKey, rango[0], rango[1]);
+    var claves = compFiltrarProductos(datos);
+    var ordenes = {};
+    datos.lineas.forEach(function(l){ ordenes[l.pedidoId] = true; });
+    card.appendChild(paEl("div", "comp-resumen", "Del " + fmtFechaCorta(rango[0]) + " al " + fmtFechaCorta(rango[1]) + " · " + Object.keys(ordenes).length + " pedido" + (Object.keys(ordenes).length === 1 ? "" : "s") + " con entrega en el periodo · " + claves.length + " producto" + (claves.length === 1 ? "" : "s")));
+
+    var acciones = paEl("div", "comp-acciones");
+    var bx = paEl("button", "btn btn-sm", "Descargar Excel"); bx.type = "button";
+    bx.addEventListener("click", function(){ compExportarExcel(areaKey); });
+    var bp = paEl("button", "btn btn-sm", "Descargar PDF (imprimir)"); bp.type = "button";
+    bp.addEventListener("click", function(){ compImprimir(areaKey); });
+    acciones.appendChild(bx); acciones.appendChild(bp);
+    card.appendChild(acciones);
+
     if(claves.length === 0){
-      card.appendChild(paEl("div", "empty-state", "No hay pedidos comprometidos para esta área."));
+      card.appendChild(paEl("div", "empty-state", datos.lineas.length ? "Ningún producto coincide con la búsqueda." : "No hay pedidos con entrega en este periodo."));
       return card;
     }
+    // --- tabla producto x fecha ---
+    var conCap = areaKey !== "*";
     var tw = paEl("div", "pa-tabla-wrap");
     var t = document.createElement("table");
     t.className = "pa-tabla pa-tabla-comp";
     var hr = document.createElement("tr");
     hr.appendChild(paEl("th", "", "Producto"));
-    hr.appendChild(paEl("th", "", "Cap. por día"));
+    if(conCap) hr.appendChild(paEl("th", "", "Cap. por día"));
     datos.fechas.forEach(function(f){ hr.appendChild(paEl("th", "", produccionAreaFechaCorta(f))); });
-    hr.appendChild(paEl("th", "", "Total"));
+    hr.appendChild(paEl("th", "", "Total comprometido"));
+    hr.appendChild(paEl("th", "", "Por pagar (potencial)"));
     var th = document.createElement("thead"); th.appendChild(hr); t.appendChild(th);
     var tb = document.createElement("tbody");
     claves.forEach(function(k){
       var pr = datos.productos[k];
-      var cap = PRODUCCION_AREAS_CFG && PRODUCCION_AREAS_CFG.capacidad ? num(PRODUCCION_AREAS_CFG.capacidad[k]) : 0;
+      var cap = (conCap && PRODUCCION_AREAS_CFG && PRODUCCION_AREAS_CFG.capacidad) ? num(PRODUCCION_AREAS_CFG.capacidad[k]) : 0;
       var tr = document.createElement("tr");
       tr.setAttribute("data-producto", k);
-      tr.appendChild(paEl("td", "", pr.nombre));
-      var tdc = document.createElement("td");
-      var ci = document.createElement("input");
-      ci.type = "number"; ci.min = "0"; ci.step = "0.5"; ci.className = "pa-input pa-cap";
-      ci.placeholder = "—"; ci.value = cap > 0 ? String(cap) : "";
-      ci.addEventListener("change", function(){
-        pedirPinAdministrativoYEjecutar(function(nombre){ produccionAreaGuardarCapacidad(pr.nombre, ci.value, nombre); renderPanel(); });
-      });
-      tdc.appendChild(ci);
-      tr.appendChild(tdc);
+      tr.appendChild(paEl("td", "", productoDisplay(pr.nombre)));
+      if(conCap){
+        var tdc = document.createElement("td");
+        var ci = document.createElement("input");
+        ci.type = "number"; ci.min = "0"; ci.step = "0.5"; ci.className = "pa-input pa-cap";
+        ci.placeholder = "—"; ci.value = cap > 0 ? String(cap) : "";
+        ci.addEventListener("change", function(){
+          pedirPinAdministrativoYEjecutar(function(nombre){ produccionAreaGuardarCapacidad(pr.nombre, ci.value, nombre); renderPanel(); });
+        });
+        tdc.appendChild(ci); tr.appendChild(tdc);
+      }
       datos.fechas.forEach(function(f){
-        var q = pr.porFecha[f] || 0;
-        var td = paEl("td", "pa-cant", q ? produccionAreaFmtCant(q, pr.unidad) : "—");
-        if(cap > 0 && q > cap){
-          td.className += " pa-falta";
-          td.appendChild(paEl("div", "pa-sub", "Falta " + produccionAreaFmtCant(q - cap, pr.unidad)));
-        }
+        var q = pr.porFecha[f] || { conf:0, pot:0 };
+        var td = document.createElement("td");
+        td.className = "pa-cant comp-celda" + ((q.conf || q.pot) ? "" : " vacia") + (compSel && compSel.k === k && compSel.f === f ? " sel" : "");
+        if(q.conf || q.pot){
+          td.setAttribute("data-k", k); td.setAttribute("data-f", f);
+          td.appendChild(document.createTextNode(q.conf ? produccionAreaFmtCant(q.conf, pr.unidad) : "—"));
+          if(q.pot) td.appendChild(paEl("div", "pa-sub comp-pot", "+" + produccionAreaFmtCant(q.pot, pr.unidad) + " por pagar"));
+          if(cap > 0 && q.conf > cap){
+            td.className += " pa-falta";
+            td.appendChild(paEl("div", "pa-sub", "Falta " + produccionAreaFmtCant(q.conf - cap, pr.unidad)));
+          } else if(cap > 0 && (q.conf + q.pot) > cap){
+            td.appendChild(paEl("div", "pa-sub comp-aviso", "Con pendientes superaría la capacidad"));
+          }
+          td.addEventListener("click", function(){ compSel = { k:k, f:f }; renderPanel(); });
+        } else { td.textContent = "—"; }
         tr.appendChild(td);
       });
-      tr.appendChild(paEl("td", "pa-cant", produccionAreaFmtCant(pr.total, pr.unidad)));
+      var tdt = paEl("td", "pa-cant comp-celda comp-total" + (compSel && compSel.k === k && !compSel.f ? " sel" : ""), produccionAreaFmtCant(pr.conf, pr.unidad));
+      tdt.setAttribute("data-k", k); tdt.setAttribute("data-f", "");
+      tdt.addEventListener("click", function(){ compSel = { k:k, f:null }; renderPanel(); });
+      tr.appendChild(tdt);
+      tr.appendChild(paEl("td", "pa-cant comp-pot-total", pr.pot ? produccionAreaFmtCant(pr.pot, pr.unidad) : "—"));
       tb.appendChild(tr);
     });
-    t.appendChild(tb);
-    tw.appendChild(t);
-    card.appendChild(tw);
+    t.appendChild(tb); tw.appendChild(t); card.appendChild(tw);
+    card.appendChild(paEl("div", "hint", "Toca una cantidad para ver los pedidos, clientes, fecha y hora de entrega y su estado de pago. Cada producto se suma en su propia unidad (kg, unidades…): nunca se mezclan."));
+
+    // --- detalle de la cantidad elegida ---
+    var sel = compLineasSel(datos);
+    if(compSel && sel.length){
+      var pr2 = datos.productos[compSel.k];
+      var det = paEl("div", "comp-detalle");
+      det.appendChild(paEl("h4", "", productoDisplay(pr2.nombre) + " — " + (compSel.f ? fmtFechaLarga(compSel.f) : "todo el periodo")));
+      var tw2 = paEl("div", "pa-tabla-wrap");
+      var t2 = document.createElement("table");
+      t2.className = "pa-tabla comp-detalle-tabla";
+      t2.innerHTML = "<thead><tr><th>N.º</th><th>Cliente</th><th>Cantidad</th><th>Entrega</th><th>Estado comercial</th><th>Preparación</th><th>Tipo</th></tr></thead>";
+      var tb2 = document.createElement("tbody");
+      sel.forEach(function(l){
+        var tr2 = document.createElement("tr");
+        tr2.className = l.comprometida ? "" : "comp-fila-pot";
+        tr2.innerHTML = "<td><strong>" + esc(l.numero || "—") + "</strong></td><td>" + esc(tituloCase(l.cliente)) + (l.telefono ? "<div class='pa-sub'>" + esc(l.telefono) + "</div>" : "") + "</td>" +
+          "<td class='pa-cant'>" + esc(produccionAreaFmtCant(l.cantidad, l.unidad)) + "</td>" +
+          "<td>" + esc(produccionAreaFechaCorta(l.fecha)) + (l.hora ? " · " + esc(fmtHora12(l.hora)) : " · sin hora") + "</td>" +
+          "<td>" + esc(compEstadoLabel(l.clase)) + "</td><td>" + esc(l.p && l.p.estado ? (PEDIDO_ESTADO_LABEL[l.p.estado] || l.p.estado) : "—") + "</td><td>" + esc(l.tipo || "") + "</td>";
+        tb2.appendChild(tr2);
+      });
+      t2.appendChild(tb2); tw2.appendChild(t2); det.appendChild(tw2);
+      card.appendChild(det);
+    }
     return card;
+  }
+
+  function compFilasExport(areaKey){
+    var rango = compRango(), datos = compDatos(areaKey, rango[0], rango[1]), claves = compFiltrarProductos(datos);
+    return { rango: rango, datos: datos, claves: claves };
+  }
+  function compExportarExcel(areaKey){
+    if(typeof XLSX === "undefined"){ showToast("No se pudo cargar el lector de Excel. Revisa tu conexión e intenta de nuevo."); return; }
+    try{
+      var x = compFilasExport(areaKey), d = x.datos;
+      var etiqueta = areaKey === "*" ? "Todas las áreas" : produccionAreaLabel(areaKey);
+      var head = ["Producto", "Unidad"].concat(d.fechas.map(function(f){ return produccionAreaFechaCorta(f); }), ["Total comprometido", "Por pagar (potencial)"]);
+      var aoa = [["Comprometido por fecha — " + etiqueta, x.rango[0] + " al " + x.rango[1]], ["Comprometido = pagado o crédito autorizado. Por pagar aparte. Anulados excluidos."], [], head];
+      x.claves.forEach(function(k){
+        var pr = d.productos[k];
+        aoa.push([productoDisplay(pr.nombre), pr.unidad].concat(d.fechas.map(function(f){ var q = pr.porFecha[f]; return q && q.conf ? q.conf : 0; }), [pr.conf, pr.pot]));
+      });
+      var det = [["Fecha entrega", "Hora", "Producto", "Cantidad", "Unidad", "N.º", "Cliente", "Teléfono", "Estado comercial", "Preparación", "Tipo"]];
+      d.lineas.filter(function(l){ return x.claves.indexOf(produccionAreaClave(l.producto)) !== -1; })
+        .sort(function(a, b){ return a.fecha !== b.fecha ? (a.fecha < b.fecha ? -1 : 1) : String(a.hora || "99").localeCompare(String(b.hora || "99")); })
+        .forEach(function(l){
+          det.push([l.fecha, l.hora ? fmtHora12(l.hora) : "Sin hora", productoDisplay(l.producto), l.cantidad, l.unidad, l.numero, tituloCase(l.cliente), l.telefono, compEstadoLabel(l.clase), (l.p && PEDIDO_ESTADO_LABEL[l.p.estado]) || "", l.tipo || ""]);
+        });
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Comprometido");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), "Detalle de pedidos");
+      XLSX.writeFile(wb, "comprometido-" + x.rango[0] + "_" + x.rango[1] + ".xlsx");
+      showToast("Reporte descargado.");
+    }catch(err){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
+  }
+  function compImprimir(areaKey){
+    var area = document.getElementById("printArea");
+    if(!area) return;
+    var x = compFilasExport(areaKey), d = x.datos;
+    var etiqueta = areaKey === "*" ? "Todas las áreas" : produccionAreaLabel(areaKey);
+    var th = "padding:4px 6px;border:1px solid #999;background:#eee;font-size:11px;text-align:left;";
+    var td = "padding:4px 6px;border:1px solid #bbb;font-size:11px;";
+    var h = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 4px;font-size:16px;'>Comprometido por fecha — " + esc(etiqueta) + "</h2>" +
+      "<div style='font-size:12px;margin-bottom:8px;'>Entregas del " + esc(fmtFechaCorta(x.rango[0])) + " al " + esc(fmtFechaCorta(x.rango[1])) + " (ambos incluidos). Comprometido = pagado o crédito autorizado; por pagar aparte; anulados excluidos.</div>";
+    if(!x.claves.length){ h += "<div>No hay pedidos con entrega en este periodo.</div></div>"; }
+    else {
+      h += "<table style='border-collapse:collapse;width:100%;'><thead><tr><th style='" + th + "'>Producto</th>" + d.fechas.map(function(f){ return "<th style='" + th + "'>" + esc(produccionAreaFechaCorta(f)) + "</th>"; }).join("") + "<th style='" + th + "'>Total comprometido</th><th style='" + th + "'>Por pagar</th></tr></thead><tbody>";
+      x.claves.forEach(function(k){
+        var pr = d.productos[k];
+        h += "<tr><td style='" + td + "'>" + esc(productoDisplay(pr.nombre)) + "</td>" + d.fechas.map(function(f){ var q = pr.porFecha[f]; return "<td style='" + td + "'>" + (q && q.conf ? esc(produccionAreaFmtCant(q.conf, pr.unidad)) : "—") + "</td>"; }).join("") +
+          "<td style='" + td + "'><b>" + esc(produccionAreaFmtCant(pr.conf, pr.unidad)) + "</b></td><td style='" + td + "'>" + (pr.pot ? esc(produccionAreaFmtCant(pr.pot, pr.unidad)) : "—") + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+    }
+    area.innerHTML = h;
+    setPrintOrientation(true);
+    doWindowPrint("Comprometido " + x.rango[0] + " a " + x.rango[1]);
   }
 
   function buildProduccionGeneralView(){
@@ -18605,8 +19113,22 @@ var TRIPLES = [
   function buildProduccionView(){
     var wrap = document.createElement("div");
     wrap.appendChild(buildProduccionAreaTabs());
-    if(produccionAreaVista === "general") wrap.appendChild(buildProduccionGeneralView());
-    else if(produccionAreaVista === "carnes" || produccionAreaVista === "cocina") wrap.appendChild(buildProduccionAreaView(produccionAreaVista));
+    if(produccionAreaVista === "carnes" || produccionAreaVista === "cocina"){
+      wrap.appendChild(buildProduccionAreaView(produccionAreaVista));
+      return wrap;
+    }
+    // Panadería y Vista general: la pantalla de siempre + (Req. 04) la consulta "Comprometido por fecha".
+    var esGeneral = produccionAreaVista === "general";
+    var modos = paEl("div", "pa-modos");
+    [["lista", esGeneral ? "Resumen por área" : "Producción por día"], ["comprometido", "Comprometido por fecha"]].forEach(function(m){
+      var b = paEl("button", "pa-modo" + (produccionAreaModo === m[0] ? " active" : ""), m[1]);
+      b.type = "button"; b.setAttribute("data-modo", m[0]);
+      b.addEventListener("click", function(){ produccionAreaModo = m[0]; renderPanel(); });
+      modos.appendChild(b);
+    });
+    wrap.appendChild(modos);
+    if(produccionAreaModo === "comprometido") wrap.appendChild(buildComprometidoPeriodo(esGeneral ? "*" : "panaderia"));
+    else if(esGeneral) wrap.appendChild(buildProduccionGeneralView());
     else wrap.appendChild(buildProduccionPanaderiaView());
     return wrap;
   }
@@ -19026,7 +19548,7 @@ var TRIPLES = [
         clienteCell += "<br><button type='button' class='pedidos-historial-trigger pedido-ver-historial' data-id='" + p.id + "'>🕘 Historial</button>";
       }
       var anularBtnHtml = p.anulado
-        ? (readOnly ? "" : "<button type='button' class='btn btn-sm pedido-reactivar' data-id='" + p.id + "'>Reactivar</button>")
+        ? (readOnly ? "" : "<button type='button' class='btn btn-sm btn-primary pedido-generar-nuevo' data-id='" + p.id + "' title='Abre un pedido nuevo con el cliente y los productos de este; el pedido anulado no se modifica.'>Generar nuevo pedido</button>")
         : (readOnly ? "" : "<button type='button' class='btn btn-sm pedido-anular' data-id='" + p.id + "'>Anular</button>");
       // Entrega real (distinta de "Pagado"): un pedido puede estar pagado pero aún no
       // entregado, o entregado antes de recibir el pago (contraentrega) -- son dos cosas
@@ -19303,17 +19825,13 @@ var TRIPLES = [
           });
         });
       });
-      tbody.querySelectorAll(".pedido-reactivar").forEach(function(btn){
+      // Req. 02: ya no existe "Reactivar" -- un pedido anulado es definitivo. Para volver a
+      // pedirlo se genera uno NUEVO (ver generarNuevoDesdeAnulado).
+      tbody.querySelectorAll(".pedido-generar-nuevo").forEach(function(btn){
         btn.addEventListener("click", function(){
           var id = btn.getAttribute("data-id");
           var p = PEDIDOS.filter(function(x){ return x.id === id; })[0];
-          if(!p || !db) return;
-          if(!confirm('¿Reactivar este pedido? Volverá a contar en Producción, reportes y Cuentas por Cobrar.')) return;
-          db.collection("pedidos").doc(id).update({ anulado: false }).then(function(){
-            showToast("Pedido reactivado.");
-          }).catch(function(){
-            showToast("No se pudo reactivar. Intenta de nuevo.");
-          });
+          generarNuevoDesdeAnulado(p);
         });
       });
     }
@@ -19322,6 +19840,653 @@ var TRIPLES = [
 
     return wrap;
   }
+
+
+  // =========================================================================================
+  // Req. 05 y 05.1 (dic-2026): CAMPAÑAS ESPECIALES + AGENDA DE ENTREGAS POR HORARIOS
+  // Pedidos -> Operación -> Campañas especiales.
+  //
+  // SOLO LEE los pedidos que ya existen (PEDIDOS): no crea otro flujo de toma de pedidos ni un
+  // registro duplicado. Se actualiza solo cuando un pedido se crea, se anula, se reprograma, se
+  // paga o cambia de estado, porque se vuelve a calcular desde esos mismos registros.
+  // Lo único que se puede escribir desde aquí, y solo cuando Jessica lo pide con un botón:
+  //   - pedidos/<id>.campana  (asignar una campaña; no toca fecha, responsable ni historial)
+  //   - pedidos/<id>.origen   (solo si el pedido antiguo NO tenía origen: no se inventa)
+  //   - config/campanasConfig (lista de campañas que ella cree; Navidad y Fin de año ya vienen)
+  // La agenda es INFORMATIVA: no limita cupos, no bloquea horarios, no rechaza pedidos por
+  // capacidad ni pide PIN para aceptar más. Los límites de entrega quedan para después de Navidad.
+  // La unidad de conteo es la ENTREGA (pedido + fecha): un pedido masivo con 5 fechas aporta 1
+  // entrega a cada una de esas 5 fechas (nunca se cuenta 5 veces en una misma fecha).
+  // =========================================================================================
+  var CAMP_DEFAULTS = [
+    { id:"navidad-2026", nombre:"Navidad 2026", desde:"2026-12-20", hasta:"2026-12-25", base:true },
+    { id:"fin-de-ano-2026", nombre:"Fin de año 2026", desde:"2026-12-26", hasta:"2026-12-31", base:true }
+  ];
+  var CAMP_CONCENTRACION = 3;          // solo para RESALTAR (informativo): nunca bloquea nada
+  var CAMPANAS_CFG = null;             // { lista:[{id,nombre,desde,hasta}] } de config/campanasConfig
+  var campSel = "navidad-2026";
+  var campDia = null;
+  var campOrigen = "todos";            // todos | tienda | whatsapp | sinorigen
+  var campModal = "todas";             // todas | delivery | recojo
+  var campTab = "agenda";              // agenda | pedidos | areas | revisar
+  var campSoloAsignados = false;
+  var campFormAbierto = false;
+  var campFormEditId = null;
+  var campAbiertas = {};               // hora exacta -> detalle desplegado
+
+  function attachCampanasConfigSync(){
+    if(!db) return;
+    db.collection("config").doc("campanasConfig").onSnapshot(function(snap){
+      CAMPANAS_CFG = (snap.exists && snap.data()) || { lista: [] };
+      if(currentTab === "pedidos" && pedidosView === "campanas") renderPanel();
+    }, function(){ if(CAMPANAS_CFG === null) CAMPANAS_CFG = { lista: [] }; });
+  }
+  function campList(){
+    var map = {};
+    CAMP_DEFAULTS.forEach(function(c){ map[c.id] = { id:c.id, nombre:c.nombre, desde:c.desde, hasta:c.hasta, base:true }; });
+    ((CAMPANAS_CFG && CAMPANAS_CFG.lista) || []).forEach(function(c){
+      if(!c || !c.id || !/^\d{4}-\d{2}-\d{2}$/.test(c.desde || "") || !/^\d{4}-\d{2}-\d{2}$/.test(c.hasta || "")) return;
+      map[c.id] = { id:c.id, nombre:c.nombre || c.id, desde:c.desde, hasta:c.hasta, base: !!(map[c.id] && map[c.id].base) };
+    });
+    return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a, b){ return a.desde < b.desde ? -1 : (a.desde > b.desde ? 1 : 0); });
+  }
+  function campGet(id){
+    var l = campList();
+    for(var i = 0; i < l.length; i++){ if(l[i].id === id) return l[i]; }
+    return l[0] || null;
+  }
+  function campDeFecha(iso){
+    var l = campList();
+    for(var i = 0; i < l.length; i++){ if(iso >= l[i].desde && iso <= l[i].hasta) return l[i]; }
+    return null;
+  }
+  function campDias(desde, hasta){
+    var out = [], f = desde, guard = 0;
+    while(f <= hasta && guard++ < 400){ out.push(f); f = addDaysISO(f, 1); }
+    return out;
+  }
+  function campModalidad(p){
+    if(p.canal === "delivery") return "delivery";
+    if(p.canal === "masivo") return p.masivoModo === "delivery" ? "delivery" : "recojo";
+    return "recojo";
+  }
+  // El origen NO se deduce de la modalidad ni de la numeración: si el pedido no lo trae, queda
+  // "" (sin origen) para que se revise y se asigne a propósito.
+  function campOrigenDe(p){ return (p.origen === "tienda" || p.origen === "whatsapp") ? p.origen : ""; }
+  function campClase(p){
+    if(p.anulado || p.estado === "CANCELADO") return "anulado";
+    var e = pedidoEstadoComercial(p).codigo;
+    if(e === PEDIDO_COMERCIAL_PAGADO) return "pagado";
+    if(e === PEDIDO_COMERCIAL_CREDITO) return "credito";
+    return "porpagar";
+  }
+  function campRound2(n){ return Math.round(n * 100) / 100; }
+  function campHoraNorm(h){
+    var m = String(h || "").match(/^(\d{1,2}):(\d{2})/);
+    if(!m) return "";
+    var hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if(isNaN(hh) || isNaN(mm) || hh > 23 || mm > 59) return "";
+    return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+  }
+  function campHoraDeMs(ms){
+    try{ return new Date(ms - 5 * 3600000).toISOString().slice(11, 16); }catch(e){ return ""; }
+  }
+  // Una "entrega" = un pedido en UNA fecha de entrega, con solo las líneas de esa fecha.
+  function campEntregas(desde, hasta){
+    var out = [];
+    (PEDIDOS || []).forEach(function(p){
+      var porFecha = {};
+      (p.items || []).forEach(function(it){
+        if(!it || !it.producto || !String(it.producto).trim() || !(num(it.cantidad) > 0) || !it.fecha) return;
+        (porFecha[it.fecha] = porFecha[it.fecha] || []).push(it);
+      });
+      var fechas = Object.keys(porFecha).sort();
+      fechas.forEach(function(f, idx){
+        if(f < desde || f > hasta) return;
+        var lineas = porFecha[f];
+        var sub = lineas.reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0);
+        var deliv = 0;
+        if(p.canal === "masivo"){ if(p.masivoModo === "delivery") deliv = num(p.masivoDeliveryRate); }
+        else if(idx === 0){ deliv = num(p.deliveryMonto); }
+        var total = campRound2(sub + deliv);
+        var clase = campClase(p);
+        var esMasivo = p.canal === "masivo";
+        var entRec = esMasivo ? masivoEntregaDia(p, f) : null;
+        var entregado = esMasivo ? !!entRec : (p.estado === "ENTREGADO");
+        var entregadoEn = esMasivo ? (entRec && entRec.en) : p.entregadoEn;
+        var estadoPrep = esMasivo ? despachoVistaMasivoDia(p, f).estado : p.estado;
+        var pagoReal = !!p.pagado;
+        out.push({
+          id: p.id, p: p, numero: p.numero || "", cliente: tituloCase((p.cliente && p.cliente.nombre) || "") || "Cliente",
+          telefono: (p.cliente && p.cliente.telefono) || "", fecha: f, hora: campHoraNorm(p.hora),
+          origen: campOrigenDe(p), modalidad: campModalidad(p), canal: p.canal, masivo: esMasivo,
+          clase: clase, lineas: lineas, total: total,
+          cobrado: (clase !== "anulado" && pagoReal) ? total : 0,
+          saldo: clase === "anulado" ? 0 : (pagoReal ? 0 : total),
+          pagoPrevioAnulado: clase === "anulado" && pagoReal,
+          prep: estadoPrep || "NUEVO", entregado: entregado, entregadoEn: entregadoEn || null,
+          campana: p.campana || "", responsable: p.atendidoPor || ""
+        });
+      });
+    });
+    return out;
+  }
+  function campFiltrar(list){
+    return list.filter(function(e){
+      if(campOrigen === "tienda" && e.origen !== "tienda") return false;
+      if(campOrigen === "whatsapp" && e.origen !== "whatsapp") return false;
+      if(campOrigen === "sinorigen" && e.origen !== "") return false;
+      if(campModal !== "todas" && e.modalidad !== campModal) return false;
+      if(campSoloAsignados && e.campana !== campSel) return false;
+      return true;
+    });
+  }
+  function campClases(list){
+    return {
+      conf: list.filter(function(e){ return e.clase === "pagado" || e.clase === "credito"; }),
+      porpagar: list.filter(function(e){ return e.clase === "porpagar"; }),
+      anul: list.filter(function(e){ return e.clase === "anulado"; })
+    };
+  }
+  function campConteo(list){
+    var r = { n:list.length, ordenes:0, importe:0, cobrado:0, saldo:0, delivery:0, recojo:0, entregadas:0, porEntregar:0, sinHora:0 };
+    var seen = {};
+    list.forEach(function(e){
+      if(!seen[e.id]){ seen[e.id] = true; r.ordenes++; }
+      r.importe += e.total; r.cobrado += e.cobrado; r.saldo += e.saldo;
+      if(e.modalidad === "delivery") r.delivery++; else r.recojo++;
+      if(e.entregado) r.entregadas++; else r.porEntregar++;
+      if(!e.hora) r.sinHora++;
+    });
+    r.importe = campRound2(r.importe); r.cobrado = campRound2(r.cobrado); r.saldo = campRound2(r.saldo);
+    return r;
+  }
+  function campCmpHora(a, b){
+    if(a.hora !== b.hora){ if(!a.hora) return 1; if(!b.hora) return -1; return a.hora < b.hora ? -1 : 1; }
+    return String(a.cliente).localeCompare(String(b.cliente));
+  }
+  function campProductosTxt(e){
+    return e.lineas.map(function(it){ return fmt(num(it.cantidad)) + "× " + productoDisplay(it.producto); }).join(", ");
+  }
+  function campClaseLabel(e){
+    if(e.clase === "pagado") return "Pagado";
+    if(e.clase === "credito") return "Crédito autorizado";
+    if(e.clase === "anulado") return "Anulado";
+    return "Por pagar";
+  }
+  function campPrepLabel(e){ return PEDIDO_ESTADO_LABEL[e.prep] || e.prep || "—"; }
+  function campEntregaLabel(e){
+    if(e.clase === "anulado") return "—";
+    return e.entregado ? ("Entregado" + (e.entregadoEn ? " " + fmtHora12(campHoraDeMs(e.entregadoEn)) : "")) : "Por entregar";
+  }
+  function campModalLabel(e){ return e.modalidad === "delivery" ? "Delivery" : "Recojo"; }
+  function campOrigenLabel(e){ return e.origen ? ORIGEN_LABEL[e.origen] : "Sin origen"; }
+  function campNombreCamp(id){
+    if(!id) return "Sin campaña";
+    var l = campList();
+    for(var i = 0; i < l.length; i++){ if(l[i].id === id) return l[i].nombre; }
+    return id;
+  }
+  function campSlug(t){
+    return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  function campHoraBanda(hh){
+    var h = parseInt(hh, 10);
+    var suf = h >= 12 ? "p. m." : "a. m.";
+    var h12 = h % 12; if(h12 === 0) h12 = 12;
+    return h12 + " " + suf;
+  }
+  function campFechaCorta(iso){ return produccionAreaFechaCorta(iso); }
+
+  // ---------- escritura puntual (solo cuando se pulsa el botón) ----------
+  function campAsignar(ids, campId){
+    if(readOnly || !db || !ids.length) return;
+    var hechos = 0, fallos = 0;
+    Promise.all(ids.map(function(id){
+      return db.collection("pedidos").doc(id).update({ campana: campId }).then(function(){ hechos++; }).catch(function(){ fallos++; });
+    })).then(function(){
+      showToast(fallos ? ("Se asignaron " + hechos + "; " + fallos + " no se pudieron guardar.") : (hechos + (hechos === 1 ? " pedido asignado a " : " pedidos asignados a ") + campNombreCamp(campId) + "."));
+    });
+  }
+  function campAsignarOrigen(id, origen){
+    if(readOnly || !db) return;
+    db.collection("pedidos").doc(id).update({ origen: origen }).then(function(){ showToast("Origen guardado."); }).catch(function(){ showToast("No se pudo guardar el origen. Intenta de nuevo."); });
+  }
+  function campGuardarCampana(nombre, desde, hasta, editId){
+    if(!db || readOnly) return;
+    nombre = String(nombre || "").trim();
+    if(!nombre){ showToast("Escribe el nombre de la campaña."); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(desde || "") || !/^\d{4}-\d{2}-\d{2}$/.test(hasta || "")){ showToast("Elige la fecha de inicio y la de fin."); return; }
+    if(hasta < desde){ showToast("La fecha final no puede ser anterior a la inicial."); return; }
+    var id = editId || campSlug(nombre);
+    if(!id){ showToast("Ese nombre no es válido."); return; }
+    var lista = ((CAMPANAS_CFG && CAMPANAS_CFG.lista) || []).filter(function(c){ return c && c.id !== id; });
+    lista.push({ id:id, nombre:nombre, desde:desde, hasta:hasta });
+    db.collection("config").doc("campanasConfig").set({ lista: lista, actualizado: Date.now() }, { merge: true }).then(function(){
+      CAMPANAS_CFG = { lista: lista };   // se ve al instante, sin esperar el aviso de Firestore
+      campSel = id; campFormAbierto = false; campFormEditId = null; campDia = null;
+      showToast("Campaña guardada.");
+      renderPanel();
+    }).catch(function(){ showToast("No se pudo guardar la campaña. Revisa tu conexión."); });
+  }
+
+  // ---------- pantalla ----------
+  function campTablaHTML(lista, opciones){
+    opciones = opciones || {};
+    if(!lista.length) return "<div class='camp-vacio'>" + esc(opciones.vacio || "Sin pedidos.") + "</div>";
+    var h = "<div class='table-wrap'><table class='data-table camp-tabla'><thead><tr>" +
+      (opciones.conHora ? "<th>Hora</th>" : "") + "<th>N.º</th><th>Cliente</th><th>Productos y cantidades</th><th>Modalidad</th><th>Origen</th><th>Responsable</th>" +
+      "<th>Preparación</th><th>Entrega</th><th>Importe</th><th>Saldo</th></tr></thead><tbody>";
+    lista.forEach(function(e){
+      var extra = "";
+      if(e.masivo) extra += " <span class='camp-tag'>Masivo</span>";
+      if(e.campana) extra += " <span class='camp-tag camp-tag-camp'>" + esc(campNombreCamp(e.campana)) + "</span>";
+      if(e.pagoPrevioAnulado) extra += " <span class='camp-tag camp-tag-warn' title='Se había pagado antes de anular: revisar si corresponde devolución.'>Había pago: revisar devolución</span>";
+      if(e.clase === "credito") extra += " <span class='camp-tag camp-tag-credito'>Crédito</span>";
+      h += "<tr class='camp-fila-" + e.clase + "'>" +
+        (opciones.conHora ? "<td class='camp-hora-cell'>" + (e.hora ? esc(fmtHora12(e.hora)) : "<span class='camp-sinhora'>Sin hora</span>") + "</td>" : "") +
+        "<td><strong>" + esc(e.numero || "—") + "</strong></td>" +
+        "<td>" + esc(e.cliente) + (e.telefono ? "<div class='entrega-secundaria'>" + esc(e.telefono) + "</div>" : "") + extra + "</td>" +
+        "<td class='pedido-productos-cell'>" + esc(campProductosTxt(e)) + "</td>" +
+        "<td>" + esc(campModalLabel(e)) + "</td><td>" + esc(campOrigenLabel(e)) + "</td><td>" + esc(e.responsable || "—") + "</td>" +
+        "<td>" + esc(campPrepLabel(e)) + "</td><td>" + esc(campEntregaLabel(e)) + "</td>" +
+        "<td>S/ " + fmt(e.total) + "</td><td>" + (e.clase === "anulado" ? "—" : "S/ " + fmt(e.saldo)) + "</td></tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
+
+  function buildCampanasView(){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card camp-wrap";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .3rem";
+    h2.textContent = "Campañas especiales";
+    card.appendChild(pedidosSecHead("campanas", h2));
+    var sub = document.createElement("div");
+    sub.className = "hint";
+    sub.textContent = "Calendario por fecha de entrega y agenda por horarios. Solo informa: no limita cupos ni bloquea horarios, y los pedidos se siguen tomando como siempre.";
+    card.appendChild(sub);
+
+    var camps = campList();
+    var camp = campGet(campSel);
+    if(camp) campSel = camp.id;
+    // --- selector de campaña ---
+    var selRow = document.createElement("div");
+    selRow.className = "camp-sel-row";
+    camps.forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "shift-btn camp-camp-btn" + (c.id === campSel ? " active" : "");
+      b.innerHTML = esc(c.nombre) + "<span class='camp-camp-rango'>" + esc(campFechaCorta(c.desde)) + " – " + esc(campFechaCorta(c.hasta)) + "</span>";
+      b.addEventListener("click", function(){ campSel = c.id; campDia = null; campFormAbierto = false; renderPanel(); });
+      selRow.appendChild(b);
+    });
+    if(!readOnly){
+      var nb = document.createElement("button");
+      nb.type = "button"; nb.className = "btn btn-sm"; nb.textContent = "+ Nueva campaña";
+      nb.addEventListener("click", function(){ campFormAbierto = true; campFormEditId = null; renderPanel(); });
+      selRow.appendChild(nb);
+      var eb = document.createElement("button");
+      eb.type = "button"; eb.className = "btn btn-sm"; eb.textContent = "Editar fechas";
+      eb.addEventListener("click", function(){ campFormAbierto = true; campFormEditId = campSel; renderPanel(); });
+      selRow.appendChild(eb);
+    }
+    card.appendChild(selRow);
+
+    if(campFormAbierto){
+      var editC = campFormEditId ? campGet(campFormEditId) : null;
+      var form = document.createElement("div");
+      form.className = "camp-form";
+      form.innerHTML = "<div class='field'><label>Nombre de la campaña</label><input type='text' class='camp-f-nombre' placeholder='Ej. Día de la Madre 2027' value='" + esc(editC ? editC.nombre : "") + "'" + (editC ? " readonly" : "") + "></div>" +
+        "<div class='field'><label>Desde (entrega)</label><input type='date' class='camp-f-desde' value='" + esc(editC ? editC.desde : "") + "'></div>" +
+        "<div class='field'><label>Hasta (entrega)</label><input type='date' class='camp-f-hasta' value='" + esc(editC ? editC.hasta : "") + "'></div>" +
+        "<div class='camp-form-btns'><button type='button' class='btn btn-primary btn-sm camp-f-guardar'>Guardar campaña</button> <button type='button' class='btn btn-sm camp-f-cancelar'>Cancelar</button></div>";
+      card.appendChild(form);
+      form.querySelector(".camp-f-guardar").addEventListener("click", function(){
+        campGuardarCampana(form.querySelector(".camp-f-nombre").value, form.querySelector(".camp-f-desde").value, form.querySelector(".camp-f-hasta").value, campFormEditId);
+      });
+      form.querySelector(".camp-f-cancelar").addEventListener("click", function(){ campFormAbierto = false; campFormEditId = null; renderPanel(); });
+    }
+    if(!camp){ return card; }
+
+    // --- filtros independientes: origen y modalidad ---
+    var filtros = document.createElement("div");
+    filtros.className = "pedidos-filtros camp-filtros";
+    function segmento(titulo, opciones, actual, onPick){
+      var col = document.createElement("div");
+      col.className = "pedidos-filtros-col";
+      var l = document.createElement("div"); l.className = "field-group-label"; l.textContent = titulo; col.appendChild(l);
+      var seg = document.createElement("div"); seg.className = "shift-toggle";
+      opciones.forEach(function(o){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "shift-btn" + (actual === o[0] ? " active" : ""); b.textContent = o[1];
+        b.addEventListener("click", function(){ onPick(o[0]); renderPanel(); });
+        seg.appendChild(b);
+      });
+      col.appendChild(seg);
+      return col;
+    }
+    filtros.appendChild(segmento("Origen del pedido", [["todos","Todos"],["tienda","Tienda"],["whatsapp","WhatsApp"],["sinorigen","Sin origen"]], campOrigen, function(v){ campOrigen = v; }));
+    filtros.appendChild(segmento("Modalidad", [["todas","Todas"],["delivery","Delivery"],["recojo","Recojo en tienda"]], campModal, function(v){ campModal = v; }));
+    var chkCol = document.createElement("div"); chkCol.className = "pedidos-filtros-col";
+    chkCol.innerHTML = "<div class='field-group-label'>Campaña</div><label class='camp-chk'><input type='checkbox' class='camp-solo-asig'" + (campSoloAsignados ? " checked" : "") + "> Solo pedidos asignados a " + esc(camp.nombre) + "</label>";
+    chkCol.querySelector("input").addEventListener("change", function(ev){ campSoloAsignados = ev.target.checked; renderPanel(); });
+    filtros.appendChild(chkCol);
+    card.appendChild(filtros);
+
+    // --- datos ---
+    var todas = campEntregas(camp.desde, camp.hasta);
+    var lista = campFiltrar(todas);
+    var cl = campClases(lista);
+    var cConf = campConteo(cl.conf), cPor = campConteo(cl.porpagar), cAn = campConteo(cl.anul);
+    var dias = campDias(camp.desde, camp.hasta);
+    var hoy = todayISO();
+    if(!campDia || dias.indexOf(campDia) < 0) campDia = (dias.indexOf(hoy) >= 0) ? hoy : dias[0];
+
+    // --- resumen de la campaña ---
+    var tiles = document.createElement("div");
+    tiles.className = "stat-row camp-tiles";
+    function tile(label, value, sub2, cls){
+      var t = document.createElement("div"); t.className = "stat-tile";
+      t.innerHTML = "<div class='stat-tile-body'><div class='stat-tile-label'>" + esc(label) + "</div><div class='stat-tile-value" + (cls ? " " + cls : "") + "'>" + value + "</div>" + (sub2 ? "<div class='entrega-secundaria'>" + sub2 + "</div>" : "") + "</div>";
+      return t;
+    }
+    var difUnicas = cConf.ordenes !== cConf.n;
+    tiles.appendChild(tile("Confirmados (pagados o crédito)", String(cConf.n) + " <span class='camp-unit'>entrega" + (cConf.n === 1 ? "" : "s") + "</span>",
+      difUnicas ? (cConf.ordenes + " órdenes únicas · " + cConf.n + " entregas programadas") : (cConf.ordenes + (cConf.ordenes === 1 ? " orden" : " órdenes")), "good"));
+    tiles.appendChild(tile("Importe confirmado", "S/ " + fmt(cConf.importe), "Cobrado S/ " + fmt(cConf.cobrado) + " · Crédito por cobrar S/ " + fmt(cConf.saldo)));
+    tiles.appendChild(tile("Por pagar", String(cPor.n) + " <span class='camp-unit'>entrega" + (cPor.n === 1 ? "" : "s") + "</span>", "S/ " + fmt(cPor.saldo) + " pendientes (no cuentan como confirmados)", cPor.n ? "bad" : ""));
+    tiles.appendChild(tile("Anulados", String(cAn.n), "Aparte: no suman a nada", ""));
+    card.appendChild(tiles);
+
+    // --- calendario: todos los días del periodo, incluso con cero ---
+    var calTitle = document.createElement("div");
+    calTitle.className = "camp-sub-title";
+    calTitle.textContent = "Calendario por fecha de entrega (" + esc2(camp.nombre) + ")";
+    card.appendChild(calTitle);
+    var grid = document.createElement("div");
+    grid.className = "camp-cal";
+    dias.forEach(function(f){
+      var delDia = lista.filter(function(e){ return e.fecha === f; });
+      var k = campClases(delDia);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "camp-dia" + (f === campDia ? " sel" : "") + (f === hoy ? " hoy" : "") + (k.conf.length === 0 ? " vacio" : "");
+      b.setAttribute("data-fecha", f);
+      var extras = [];
+      if(k.porpagar.length) extras.push(k.porpagar.length + " por pagar");
+      if(k.anul.length) extras.push(k.anul.length + " anulado" + (k.anul.length === 1 ? "" : "s"));
+      b.innerHTML = "<span class='camp-dia-nombre'>" + esc(campFechaCorta(f)) + (f === hoy ? " · hoy" : "") + "</span>" +
+        "<span class='camp-dia-n'>" + k.conf.length + "</span>" +
+        "<span class='camp-dia-lbl'>confirmado" + (k.conf.length === 1 ? "" : "s") + "</span>" +
+        (extras.length ? "<span class='camp-dia-extra'>" + esc(extras.join(" · ")) + "</span>" : "<span class='camp-dia-extra'>&nbsp;</span>");
+      b.addEventListener("click", function(){ campDia = f; renderPanel(); });
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+
+    // --- panel del día ---
+    var delDiaSel = lista.filter(function(e){ return e.fecha === campDia; });
+    var kd = campClases(delDiaSel);
+    var cd = campConteo(kd.conf);
+    var panel = document.createElement("div");
+    panel.className = "camp-dia-panel";
+    var head = document.createElement("div");
+    head.className = "camp-dia-head";
+    head.innerHTML = "<h3>" + esc(fmtFechaLarga(campDia)) + "</h3>";
+    var acciones = document.createElement("div"); acciones.className = "camp-dia-acciones";
+    var bPrint = document.createElement("button"); bPrint.type = "button"; bPrint.className = "btn btn-sm"; bPrint.textContent = "Imprimir agenda del día";
+    bPrint.addEventListener("click", function(){ campImprimirAgenda(campDia); });
+    var bXls = document.createElement("button"); bXls.type = "button"; bXls.className = "btn btn-sm"; bXls.textContent = "Descargar Excel";
+    bXls.addEventListener("click", function(){ campExportarAgenda(campDia); });
+    acciones.appendChild(bPrint); acciones.appendChild(bXls);
+    head.appendChild(acciones);
+    panel.appendChild(head);
+
+    var nRevisar = lista.filter(function(e){ return !e.campana && e.clase !== "anulado"; }).length + lista.filter(function(e){ return !e.origen; }).length;
+    var tabs = document.createElement("div");
+    tabs.className = "shift-toggle camp-tabs";
+    [["agenda","Agenda por horarios"],["pedidos","Pedidos del día"],["areas","Por área"],["revisar","Por asignar o revisar" + (nRevisar ? " (" + nRevisar + ")" : "")]].forEach(function(t){
+      var b = document.createElement("button"); b.type = "button"; b.className = "shift-btn" + (campTab === t[0] ? " active" : ""); b.textContent = t[1];
+      b.addEventListener("click", function(){ campTab = t[0]; renderPanel(); });
+      tabs.appendChild(b);
+    });
+    panel.appendChild(tabs);
+
+    var cuerpo = document.createElement("div");
+    cuerpo.className = "camp-cuerpo";
+    if(campTab === "agenda") campRenderAgenda(cuerpo, kd, cd);
+    else if(campTab === "pedidos") campRenderPedidos(cuerpo, kd);
+    else if(campTab === "areas") campRenderAreas(cuerpo, kd);
+    else campRenderRevisar(cuerpo, lista, camp);
+    panel.appendChild(cuerpo);
+    card.appendChild(panel);
+
+    wrap.appendChild(card);
+    return wrap;
+  }
+  function esc2(t){ return String(t); }
+
+  // Agenda cronológica del día: confirmados por hora EXACTA (agrupados visualmente por franja
+  // horaria, sin cambiar la hora registrada), con pendientes de pago y anulados por separado.
+  function campRenderAgenda(cuerpo, kd, cd){
+    var info = document.createElement("div");
+    info.className = "camp-info";
+    info.textContent = "Agenda informativa: cualquier horario acordado con el cliente se acepta. Las concentraciones solo se resaltan para que puedas organizarte.";
+    cuerpo.appendChild(info);
+
+    var tiles = document.createElement("div"); tiles.className = "stat-row camp-tiles";
+    function tile(label, value, cls){
+      var t = document.createElement("div"); t.className = "stat-tile";
+      t.innerHTML = "<div class='stat-tile-body'><div class='stat-tile-label'>" + esc(label) + "</div><div class='stat-tile-value" + (cls ? " " + cls : "") + "'>" + value + "</div></div>";
+      return t;
+    }
+    tiles.appendChild(tile("Delivery", String(cd.delivery)));
+    tiles.appendChild(tile("Recojo en tienda", String(cd.recojo)));
+    tiles.appendChild(tile("Total confirmados", String(cd.n), "good"));
+    tiles.appendChild(tile("Entregados", cd.entregadas + " de " + cd.n));
+    tiles.appendChild(tile("Por entregar", String(cd.porEntregar), cd.porEntregar ? "credito" : ""));
+    if(cd.sinHora) tiles.appendChild(tile("Sin hora definida", String(cd.sinHora), "bad"));
+    cuerpo.appendChild(tiles);
+
+    var conf = kd.conf.slice().sort(campCmpHora);
+    if(!conf.length){
+      var v = document.createElement("div"); v.className = "camp-vacio"; v.textContent = "No hay entregas confirmadas para este día."; cuerpo.appendChild(v);
+    } else {
+      var grupos = {}, orden = [], sinHora = [];
+      conf.forEach(function(e){
+        if(!e.hora){ sinHora.push(e); return; }
+        if(!grupos[e.hora]){ grupos[e.hora] = []; orden.push(e.hora); }
+        grupos[e.hora].push(e);
+      });
+      var bandaActual = null, linea = document.createElement("div"); linea.className = "camp-agenda";
+      orden.forEach(function(hm){
+        var hh = hm.slice(0, 2);
+        if(hh !== bandaActual){
+          bandaActual = hh;
+          var enBanda = conf.filter(function(e){ return e.hora && e.hora.slice(0, 2) === hh; });
+          var cb = campConteo(enBanda);
+          var bh = document.createElement("div"); bh.className = "camp-banda";
+          bh.innerHTML = "<span class='camp-banda-h'>" + esc(campHoraBanda(hh)) + "</span><span class='camp-banda-n'>" + cb.n + " entrega" + (cb.n === 1 ? "" : "s") + " · " + cb.delivery + " delivery · " + cb.recojo + " recojo</span>";
+          linea.appendChild(bh);
+        }
+        var g = grupos[hm], cg = campConteo(g);
+        var concentrado = g.length >= CAMP_CONCENTRACION;
+        var fila = document.createElement("div");
+        fila.className = "camp-hora-fila" + (concentrado ? " concentrado" : "");
+        var abierto = !!campAbiertas[campDia + "|" + hm];
+        fila.innerHTML = "<button type='button' class='camp-hora-btn' data-k='" + esc(campDia + "|" + hm) + "'>" +
+          "<span class='camp-hora-t'>" + esc(fmtHora12(hm)) + "</span>" +
+          "<span class='camp-hora-c'>" + g.length + " pedido" + (g.length === 1 ? "" : "s") + "</span>" +
+          "<span class='camp-hora-m'>" + cg.delivery + " delivery · " + cg.recojo + " recojo" + (cg.entregadas ? " · " + cg.entregadas + " entregado" + (cg.entregadas === 1 ? "" : "s") : "") + "</span>" +
+          (concentrado ? "<span class='camp-tag camp-tag-conc'>Concentración (solo informativo)</span>" : "") +
+          "<span class='camp-hora-ver'>" + (abierto ? "Ocultar ▴" : "Ver detalle ▾") + "</span></button>" +
+          (abierto ? campTablaHTML(g, {}) : "");
+        linea.appendChild(fila);
+      });
+      if(sinHora.length){
+        var bhs = document.createElement("div"); bhs.className = "camp-banda camp-banda-sin";
+        bhs.innerHTML = "<span class='camp-banda-h'>Pendientes de definir horario</span><span class='camp-banda-n'>" + sinHora.length + " entrega" + (sinHora.length === 1 ? "" : "s") + " sin hora acordada: se muestran aquí, no se omiten.</span>";
+        linea.appendChild(bhs);
+        var fs = document.createElement("div"); fs.className = "camp-hora-fila";
+        fs.innerHTML = campTablaHTML(sinHora, {});
+        linea.appendChild(fs);
+      }
+      cuerpo.appendChild(linea);
+      linea.querySelectorAll(".camp-hora-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){ var k = btn.getAttribute("data-k"); campAbiertas[k] = !campAbiertas[k]; renderPanel(); });
+      });
+    }
+    var sep = function(titulo, lst, vacio){
+      var t = document.createElement("div"); t.className = "camp-sub-title"; t.textContent = titulo + " (" + lst.length + ")"; cuerpo.appendChild(t);
+      var d = document.createElement("div"); d.innerHTML = campTablaHTML(lst.slice().sort(campCmpHora), { conHora:true, vacio:vacio }); cuerpo.appendChild(d);
+    };
+    sep("Pendientes de pago (aparte, no confirmados)", kd.porpagar, "Ningún pedido pendiente de pago este día.");
+    sep("Anulados (aparte)", kd.anul, "Ningún pedido anulado este día.");
+  }
+
+  function campRenderPedidos(cuerpo, kd){
+    function bloque(titulo, lst, vacio){
+      var c = campConteo(lst);
+      var t = document.createElement("div"); t.className = "camp-sub-title";
+      t.textContent = titulo + " (" + lst.length + (c.ordenes !== lst.length ? " entregas · " + c.ordenes + " órdenes únicas" : "") + ") · S/ " + fmt(c.importe);
+      cuerpo.appendChild(t);
+      var d = document.createElement("div"); d.innerHTML = campTablaHTML(lst.slice().sort(campCmpHora), { conHora:true, vacio:vacio }); cuerpo.appendChild(d);
+    }
+    bloque("Confirmados", kd.conf, "No hay pedidos confirmados este día.");
+    bloque("Por pagar", kd.porpagar, "No hay pedidos por pagar este día.");
+    bloque("Anulados", kd.anul, "No hay pedidos anulados este día.");
+  }
+
+  // Cantidades por área reutilizando las líneas de "Producción por día" (misma asignación de
+  // productos a áreas); aquí solo se filtran por los pedidos de este día/filtros.
+  function campRenderAreas(cuerpo, kd){
+    var porId = {};
+    kd.conf.forEach(function(e){ porId[e.id] = "conf"; });
+    kd.porpagar.forEach(function(e){ porId[e.id] = porId[e.id] || "porpagar"; });
+    PROD_AREAS.forEach(function(a){
+      var lineas = produccionAreaLineas(a.key, campDia, campDia).filter(function(l){ return l.p && porId[l.pedidoId]; });
+      var tot = {};
+      lineas.forEach(function(l){
+        var k = l.producto + "|" + l.unidad;
+        if(!tot[k]) tot[k] = { producto:l.producto, unidad:l.unidad, conf:0, porpagar:0, ords:{} };
+        tot[k][porId[l.pedidoId]] += l.cantidad; tot[k].ords[l.pedidoId] = true;
+      });
+      var filas = Object.keys(tot).map(function(k){ return tot[k]; }).sort(function(x, y){ return String(x.producto).localeCompare(String(y.producto)); });
+      var t = document.createElement("div"); t.className = "camp-sub-title"; t.textContent = a.icono + " " + a.label + " (" + filas.length + " producto" + (filas.length === 1 ? "" : "s") + ")";
+      cuerpo.appendChild(t);
+      var d = document.createElement("div");
+      if(!filas.length){ d.innerHTML = "<div class='camp-vacio'>Nada para esta área este día.</div>"; }
+      else {
+        var h = "<div class='table-wrap'><table class='data-table camp-tabla'><thead><tr><th>Producto</th><th>Confirmado</th><th>Por pagar (potencial)</th><th>Pedidos</th></tr></thead><tbody>";
+        filas.forEach(function(f){ h += "<tr><td>" + esc(productoDisplay(f.producto)) + "</td><td><strong>" + esc(produccionAreaFmtCant(f.conf, f.unidad)) + "</strong></td><td>" + (f.porpagar ? esc(produccionAreaFmtCant(f.porpagar, f.unidad)) : "—") + "</td><td>" + Object.keys(f.ords).length + "</td></tr>"; });
+        d.innerHTML = h + "</tbody></table></div>";
+      }
+      cuerpo.appendChild(d);
+    });
+    var nota = document.createElement("div"); nota.className = "camp-info";
+    nota.textContent = "Un producto puede ir a más de un área; cada área ve la misma cantidad pedida (no se suma dos veces). Los anulados no entran.";
+    cuerpo.appendChild(nota);
+  }
+
+  // Asignación explícita: nunca se inventa una campaña ni un origen para pedidos antiguos.
+  function campRenderRevisar(cuerpo, lista, camp){
+    var uniq = function(arr){ var seen = {}, out = []; arr.forEach(function(e){ if(!seen[e.id]){ seen[e.id] = true; out.push(e); } }); return out; };
+    var sinCamp = uniq(lista.filter(function(e){ return !e.campana && e.clase !== "anulado"; })).sort(campCmpHora);
+    var sinOri = uniq(lista.filter(function(e){ return !e.origen; })).sort(campCmpHora);
+    var t1 = document.createElement("div"); t1.className = "camp-sub-title";
+    t1.textContent = "Pedidos con entrega en " + camp.nombre + " que aún no tienen campaña (" + sinCamp.length + ")";
+    cuerpo.appendChild(t1);
+    var p1 = document.createElement("div"); p1.className = "camp-info";
+    p1.textContent = "Asignar una campaña solo agrega esa etiqueta: no cambia la fecha, el responsable ni el historial del pedido.";
+    cuerpo.appendChild(p1);
+    if(!sinCamp.length){ var v1 = document.createElement("div"); v1.className = "camp-vacio"; v1.textContent = "Todos los pedidos de este periodo ya tienen campaña."; cuerpo.appendChild(v1); }
+    else {
+      if(!readOnly){
+        var all = document.createElement("button"); all.type = "button"; all.className = "btn btn-primary btn-sm";
+        all.textContent = "Asignar los " + sinCamp.length + " a " + camp.nombre;
+        all.addEventListener("click", function(){
+          if(!confirm("¿Asignar " + sinCamp.length + " pedido(s) a " + camp.nombre + "? Solo se agrega la etiqueta de campaña.")) return;
+          campAsignar(sinCamp.map(function(e){ return e.id; }), camp.id);
+        });
+        cuerpo.appendChild(all);
+      }
+      var tb = "<div class='table-wrap'><table class='data-table camp-tabla'><thead><tr><th>N.º</th><th>Cliente</th><th>Entrega</th><th>Productos</th><th></th></tr></thead><tbody>";
+      sinCamp.forEach(function(e){
+        tb += "<tr><td><strong>" + esc(e.numero || "—") + "</strong></td><td>" + esc(e.cliente) + "</td><td>" + esc(campFechaCorta(e.fecha)) + (e.hora ? " · " + esc(fmtHora12(e.hora)) : "") + "</td><td class='pedido-productos-cell'>" + esc(campProductosTxt(e)) + "</td>" +
+          "<td>" + (readOnly ? "" : "<button type='button' class='btn btn-sm camp-asignar-uno' data-id='" + esc(e.id) + "'>Asignar</button>") + "</td></tr>";
+      });
+      var d1 = document.createElement("div"); d1.innerHTML = tb + "</tbody></table></div>"; cuerpo.appendChild(d1);
+      d1.querySelectorAll(".camp-asignar-uno").forEach(function(b){ b.addEventListener("click", function(){ campAsignar([b.getAttribute("data-id")], camp.id); }); });
+    }
+    var t2 = document.createElement("div"); t2.className = "camp-sub-title";
+    t2.textContent = "Pedidos sin origen registrado (" + sinOri.length + ")";
+    cuerpo.appendChild(t2);
+    var p2 = document.createElement("div"); p2.className = "camp-info";
+    p2.textContent = "Son registros antiguos que no dicen si vinieron de Tienda o WhatsApp. No se deduce: elige tú el origen correcto.";
+    cuerpo.appendChild(p2);
+    if(!sinOri.length){ var v2 = document.createElement("div"); v2.className = "camp-vacio"; v2.textContent = "Todos los pedidos de este periodo tienen origen."; cuerpo.appendChild(v2); }
+    else {
+      var tb2 = "<div class='table-wrap'><table class='data-table camp-tabla'><thead><tr><th>N.º</th><th>Cliente</th><th>Entrega</th><th>Origen</th></tr></thead><tbody>";
+      sinOri.forEach(function(e){
+        tb2 += "<tr><td><strong>" + esc(e.numero || "—") + "</strong></td><td>" + esc(e.cliente) + "</td><td>" + esc(campFechaCorta(e.fecha)) + "</td><td>" + (readOnly ? "—" :
+          "<button type='button' class='btn btn-sm camp-set-origen' data-id='" + esc(e.id) + "' data-o='whatsapp'>WhatsApp</button> <button type='button' class='btn btn-sm camp-set-origen' data-id='" + esc(e.id) + "' data-o='tienda'>Tienda</button>") + "</td></tr>";
+      });
+      var d2 = document.createElement("div"); d2.innerHTML = tb2 + "</tbody></table></div>"; cuerpo.appendChild(d2);
+      d2.querySelectorAll(".camp-set-origen").forEach(function(b){ b.addEventListener("click", function(){ campAsignarOrigen(b.getAttribute("data-id"), b.getAttribute("data-o")); }); });
+    }
+  }
+
+  // ---------- impresión y Excel de la agenda diaria ----------
+  function campDatosDia(fecha){
+    var camp = campGet(campSel);
+    var lista = campFiltrar(campEntregas(fecha, fecha));
+    return { camp: camp, kd: campClases(lista) };
+  }
+  function campExportarAgenda(fecha){
+    if(typeof XLSX === "undefined"){ showToast("No se pudo cargar el lector de Excel. Revisa tu conexión e intenta de nuevo."); return; }
+    try{
+      var d = campDatosDia(fecha), kd = d.kd, cd = campConteo(kd.conf);
+      var aoa = [["Agenda de entregas — " + (d.camp ? d.camp.nombre : "") + " — " + fecha],
+        ["Confirmados", cd.n, "Delivery", cd.delivery, "Recojo", cd.recojo, "Entregados", cd.entregadas, "Por entregar", cd.porEntregar, "Por pagar", kd.porpagar.length, "Anulados", kd.anul.length],
+        ["Origen filtrado", campOrigen, "Modalidad filtrada", campModal],
+        [],
+        ["Clasificación","Hora","N.º","Cliente","Teléfono","Modalidad","Origen","Productos y cantidades","Responsable","Preparación","Entrega","Campaña","Importe","Cobrado","Saldo"]];
+      [["Confirmado", kd.conf], ["Por pagar", kd.porpagar], ["Anulado", kd.anul]].forEach(function(par){
+        par[1].slice().sort(campCmpHora).forEach(function(e){
+          aoa.push([par[0] + (e.clase === "credito" ? " (crédito)" : ""), e.hora ? fmtHora12(e.hora) : "Sin hora definida", e.numero, e.cliente, e.telefono, campModalLabel(e), campOrigenLabel(e), campProductosTxt(e), e.responsable, campPrepLabel(e), campEntregaLabel(e), campNombreCamp(e.campana), e.total, e.cobrado, e.saldo]);
+        });
+      });
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{wch:20},{wch:14},{wch:9},{wch:24},{wch:12},{wch:10},{wch:10},{wch:46},{wch:14},{wch:16},{wch:18},{wch:16},{wch:10},{wch:10},{wch:10}];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Agenda " + fecha);
+      XLSX.writeFile(wb, "agenda-entregas-" + fecha + ".xlsx");
+      showToast("Agenda descargada.");
+    }catch(err){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
+  }
+  function campImprimirAgenda(fecha){
+    var area = document.getElementById("printArea");
+    if(!area) return;
+    var d = campDatosDia(fecha), kd = d.kd, cd = campConteo(kd.conf);
+    var th = "padding:4px 6px;border:1px solid #999;background:#eee;text-align:left;font-size:11px;";
+    var td = "padding:4px 6px;border:1px solid #bbb;font-size:11px;vertical-align:top;";
+    function tabla(titulo, lst){
+      var h = "<h3 style='margin:14px 0 4px;font-size:13px;'>" + esc(titulo) + " (" + lst.length + ")</h3>";
+      if(!lst.length) return h + "<div style='font-size:11px;color:#666;'>Ninguno.</div>";
+      h += "<table style='border-collapse:collapse;width:100%;'><thead><tr><th style='" + th + "'>Hora</th><th style='" + th + "'>N.º</th><th style='" + th + "'>Cliente</th><th style='" + th + "'>Productos</th><th style='" + th + "'>Modalidad</th><th style='" + th + "'>Responsable</th><th style='" + th + "'>Entrega</th><th style='" + th + "'>Importe</th></tr></thead><tbody>";
+      lst.slice().sort(campCmpHora).forEach(function(e){
+        h += "<tr><td style='" + td + "'>" + esc(e.hora ? fmtHora12(e.hora) : "Sin hora") + "</td><td style='" + td + "'>" + esc(e.numero) + "</td><td style='" + td + "'>" + esc(e.cliente) + "</td><td style='" + td + "'>" + esc(campProductosTxt(e)) + "</td><td style='" + td + "'>" + esc(campModalLabel(e)) + "</td><td style='" + td + "'>" + esc(e.responsable || "—") + "</td><td style='" + td + "'>" + esc(campEntregaLabel(e)) + "</td><td style='" + td + "'>S/ " + fmt(e.total) + "</td></tr>";
+      });
+      return h + "</tbody></table>";
+    }
+    area.innerHTML = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 4px;font-size:16px;'>Agenda de entregas — " + esc(fmtFechaLarga(fecha)) + "</h2>" +
+      "<div style='font-size:12px;margin-bottom:6px;'>" + esc(d.camp ? d.camp.nombre : "") + " · Confirmados: <b>" + cd.n + "</b> (Delivery " + cd.delivery + " · Recojo " + cd.recojo + ") · Entregados " + cd.entregadas + " · Por entregar " + cd.porEntregar + " · Por pagar " + kd.porpagar.length + " · Anulados " + kd.anul.length + "</div>" +
+      tabla("Confirmados", kd.conf) + tabla("Pendientes de pago", kd.porpagar) + tabla("Anulados", kd.anul) + "</div>";
+    setPrintOrientation(true);
+    doWindowPrint("Agenda de entregas " + fecha);
+  }
+
 
   // ---------- Panel de Despacho: UNA sola cola operativa, todos los canales ----------
   // Corrección de Jessica (set-2026): "no quiero separar la cola de trabajo por canal... todos
@@ -26438,6 +27603,7 @@ var TRIPLES = [
       attachListaPreciosConfigSync();
       attachProduccionAreasSync();
       attachFotosModoSync();
+      attachCampanasConfigSync();
     }
     window.__iniciarRestoSync = iniciarRestoSync;
     setTimeout(iniciarRestoSync, 4000);
