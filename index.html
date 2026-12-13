@@ -6977,8 +6977,11 @@ var TRIPLES = [
     if(p.estado === "LISTO_DESPACHO" && !pedidoRequiereReparto(p)) return "ENTREGADO";
     return PEDIDO_ESTADO_SIGUIENTE[p.estado];
   }
+  // Rótulo del botón de cierre según la modalidad: Delivery = «Marcar entregado»; Recojo en
+  // tienda (Tienda, o Masivo-Recojo) = «Marcar recogido».
+  function pedidoAccionEntregaTxt(p){ return pedidoRequiereReparto(p) ? "Marcar entregado" : "Marcar recogido"; }
   function pedidoAccionLabel(p){
-    if(p.estado === "LISTO_DESPACHO" && !pedidoRequiereReparto(p)) return "Marcar entregado";
+    if(p.estado === "LISTO_DESPACHO" && !pedidoRequiereReparto(p)) return "Marcar recogido";
     return PEDIDO_ESTADO_ACCION_LABEL[p.estado];
   }
   // ---------- Prioridad: PARA AHORA vs PROGRAMADO ----------
@@ -7119,6 +7122,8 @@ var TRIPLES = [
   function despachoVistaMasivoDia(p, fecha){
     var v = Object.assign({}, p, { _pedidoOriginal: p, _diaFecha: fecha });
     if(p.estado === "CANCELADO") return v;
+    // Una entrega anulada sola (entregasAnuladas.<fecha>) deja de ser trabajo de ESE día; las demás siguen.
+    if(masivoFechaAnulada(p, fecha)){ v.estado = "CANCELADO"; v.anulado = true; v._entregaAnulada = true; return v; }
     var rec = masivoEntregaDia(p, fecha);
     if(rec){
       v.estado = "ENTREGADO"; v.entregadoEn = rec.en; v.entregadoPor = rec.por || ""; v._diaEntrega = rec;
@@ -7135,7 +7140,7 @@ var TRIPLES = [
     var ahora = Date.now();
     var payload = {};
     payload["entregasPorFecha." + fecha] = { en: ahora, por: responsable };
-    var todasEntregadas = masivoFechasEntrega(p).every(function(f){ return f === fecha || !!masivoEntregaDia(p, f); });
+    var todasEntregadas = masivoFechasVigentes(p).every(function(f){ return f === fecha || !!masivoEntregaDia(p, f); });
     if(todasEntregadas && p.estado !== "ENTREGADO" && p.estado !== "CANCELADO"){
       payload.estado = "ENTREGADO";
       payload.estadoHistorial = (p.estadoHistorial || []).concat([{ estado: "ENTREGADO", en: ahora, por: responsable }]);
@@ -8718,6 +8723,7 @@ var TRIPLES = [
     cobrar:     { color:"espresso", svg:"<ellipse cx='12' cy='7' rx='7' ry='3'/><path d='M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7'/><path d='M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5'/>" },
     // oct-2026, Lista de Precios (Etapa A): ícono de etiqueta de precio, reusando el color
     // "mocca" (igual que "Todos los pedidos") -- no hace falta un color nuevo para esto.
+    auditoria:  { color:"espresso", svg:"<path d='M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6l-8-3Z'/><path d='m8.5 12 2.4 2.4 4.6-4.8'/>" },
     campanas:   { color:"caramelo", svg:"<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M8 3v4M16 3v4'/><path d='M12 13.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3Z'/>" },
     precios:    { color:"mocca",    svg:"<path d='M12.5 3H7a2 2 0 0 0-2 2v5.5a2 2 0 0 0 .6 1.4l8 8a2 2 0 0 0 2.8 0l5-5a2 2 0 0 0 0-2.8l-8-8a2 2 0 0 0-1.4-.6Z'/><circle cx='8.2' cy='8.2' r='1.4'/>" }
   };
@@ -12664,7 +12670,7 @@ var TRIPLES = [
   // el mismo renderPanel(), ningún dato ni lógica nueva.
   var PEDIDOS_NAV_GRUPOS = [
     { label:"Operación", items:[["nuevo","+ Nuevo pedido"], ["despacho","Despacho"], ["produccion","Producción por día"], ["campanas","Campañas especiales"]] },
-    { label:"Control", items:[["lista","Todos los pedidos"], ["tomados","Pedidos tomados"]] },
+    { label:"Control", items:[["lista","Todos los pedidos"], ["tomados","Pedidos tomados"], ["auditoria","Auditoría"]] },
     { label:"Cobranza", items:[["cobrar","Cuentas por Cobrar"]] },
     // oct-2026, Lista de Precios (Etapa A, "APROBADA LA ETAPA A" de Jessica): grupo nuevo,
     // aparte, para que se encuentre fácil -- Pedidos -> Catálogo -> Lista de Precios. No cambia
@@ -12712,6 +12718,7 @@ var TRIPLES = [
     else if(pedidosView === "produccion"){ wrap.appendChild(buildProduccionView()); }
     else if(pedidosView === "lista"){ wrap.appendChild(buildPedidosLista()); }
     else if(pedidosView === "tomados"){ wrap.appendChild(buildPedidosTomadosView()); }
+    else if(pedidosView === "auditoria"){ wrap.appendChild(buildAuditoriaPedidosView()); }
     else if(pedidosView === "cobrar"){ wrap.appendChild(buildCuentasPorCobrarView()); }
     else if(pedidosView === "precios"){ wrap.appendChild(buildListaPreciosPanel()); }
     else if(pedidosView === "campanas"){ wrap.appendChild(buildCampanasView()); }
@@ -15048,23 +15055,29 @@ var TRIPLES = [
   // teléfono/RUC/DNI comparados solo por dígitos (así "999-888-777" encuentra "999888777" y al
   // revés, sin importar guiones ni espacios de por medio).
   function pedidoMatchesBusqueda(p, query){
-    var qTexto = pedidoBusquedaNormTexto(query).trim();
-    if(!qTexto) return true;
-    var qDigitos = String(query || "").replace(/\D/g, "");
+    // Buscador inteligente (dic-2026): cada PALABRA que se escribe debe aparecer en algún dato del
+    // pedido (nombre/razón social del cliente, productos, N.º de pedido, teléfono, RUC/DNI,
+    // dirección, referencia, responsable). Sin distinguir mayúsculas, tildes ni espacios de más;
+    // el orden de las palabras no importa. Teléfono/RUC/DNI se comparan solo por dígitos, así
+    // "999 888 777" o "999-888" encuentran "999888777".
+    var q = pedidoBusquedaNormTexto(query).replace(/\s+/g, " ").trim();
+    if(!q) return true;
     var c = p.cliente || {};
-    var nombre = pedidoBusquedaNormTexto(c.nombre);
-    var numero = pedidoBusquedaNormTexto(p.numero);
-    if(nombre.indexOf(qTexto) !== -1) return true;
-    if(numero.indexOf(qTexto) !== -1) return true;
-    if(qDigitos){
-      var telefono = String(c.telefono || "").replace(/\D/g, "");
-      var ruc = String(c.ruc || "").replace(/\D/g, "");
-      var dni = String(c.dni || "").replace(/\D/g, "");
-      if(telefono.indexOf(qDigitos) !== -1) return true;
-      if(ruc.indexOf(qDigitos) !== -1) return true;
-      if(dni.indexOf(qDigitos) !== -1) return true;
+    var productos = (p.items || []).map(function(it){ return it && it.producto ? productoDisplay(it.producto) + " " + it.producto : ""; });
+    var numero = String(p.numero || "");
+    var texto = pedidoBusquedaNormTexto([c.nombre, c.razonSocial, c.nombreComercial, c.contacto, c.direccion, c.referencia,
+      numero, numero.replace(/[^A-Za-z0-9]/g, ""), p.atendidoPor, productos.join(" ")].join(" | ")).replace(/\s+/g, " ");
+    var digitos = [c.telefono, c.ruc, c.dni, numero].map(function(v){ return String(v || "").replace(/\D/g, ""); });
+    var tokens = q.split(" ");
+    for(var i = 0; i < tokens.length; i++){
+      var t = tokens[i];
+      if(!t) continue;
+      if(texto.indexOf(t) !== -1) continue;
+      var td = t.replace(/\D/g, "");
+      if(td.length >= 3 && /^[\d+\-().]+$/.test(t) && digitos.some(function(d){ return d.indexOf(td) !== -1; })) continue;
+      return false;
     }
-    return false;
+    return true;
   }
   // Identidad de "el mismo cliente" entre pedidos distintos, para el Historial del cliente
   // (set-2026) -- no existe un id de cliente guardado en cada pedido (p.cliente es solo texto
@@ -15113,7 +15126,7 @@ var TRIPLES = [
     return true;
   }
   function pedidoTotalExistente(p){
-    var subtotal = (p.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0);
+    var subtotal = (pedidoEstaAnulado(p) ? (p.items || []) : pedidoItemsVigentes(p)).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0);
     return subtotal + num(p.deliveryMonto);
   }
   // Mismo resumen ejecutivo que usa la columna "Productos" de un pedido Masivo en "Todos los
@@ -15467,6 +15480,8 @@ var TRIPLES = [
     var p = PEDIDOS && PEDIDOS.filter(function(x){ return x.id === id; })[0];
     if(!p || !db) return;
     if(!PEDIDO_ESTADO_LABEL[nuevoEstado]) return;
+    if(nuevoEstado === "CANCELADO"){ pedidoAnularCompleto(id); return; }
+    if(pedidoEstaAnulado(p)){ showToast("Este pedido está anulado: no se puede cambiar su estado."); return; }
     // CANDADO OBLIGATORIO DE PAGO (set-2026, regla operativa crítica de Carmelitas): pasar a
     // EN_PREPARACION es el paso que compromete producto, igual que "🖨️ Producción" (ver
     // despachoEnviarProduccion) -- misma función de verdad (despachoMotivoBloqueoProduccion),
@@ -15532,23 +15547,300 @@ var TRIPLES = [
     });
   }
 
-  function pedidoCancelarPedido(id){
-    var p = PEDIDOS && PEDIDOS.filter(function(x){ return x.id === id; })[0];
-    if(!p || !db) return;
-    var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "este cliente";
-    if(!confirm('¿Cancelar el pedido de "' + nombre + '"? Se puede corregir después si fue un error, pero no se puede deshacer con un clic.')) return;
-    pedirPinDespacho("cancelar este pedido", function(quien){
-      var ahora = Date.now();
-      db.collection("pedidos").doc(id).update({
-        estado: "CANCELADO",
-        estadoHistorial: (p.estadoHistorial || []).concat([{ estado:"CANCELADO", en: ahora, por: quien }])
-      }).then(function(){
-        showToast("Pedido cancelado.");
+  // =========================================================================================
+  // CORRECCIONES URGENTES (dic-2026) -- ANULACIÓN ÚNICA, CON PIN, SIN BORRADO
+  // Prioridad absoluta de Jessica: "ningún pedido debe desaparecer sin dejar rastro".
+  //  * Antes había DOS mecanismos que no se hablaban: "Anular" (Pedidos -> anulado:true) y
+  //    "Cancelar" (Despacho -> estado:"CANCELADO"). Anular en Pedidos NO sacaba el pedido de
+  //    Despacho/Producción, por eso había que anularlo dos veces. Ahora hay UNA sola anulación
+  //    (pedidoAnularCompleto) que escribe las dos marcas a la vez, y además, al leer los pedidos,
+  //    cualquiera de las dos marcas basta para tratarlo como anulado (pedidoNormalizarAnulacion),
+  //    así que los que ya estaban a medias también desaparecen de Despacho/Producción.
+  //  * Pide PIN (personal de 4 dígitos -- el mismo de Mozos/Despacho -- o PIN administrativo),
+  //    motivo obligatorio, y guarda quién, cuándo (fecha y hora), por qué, el estado en que
+  //    estaba y si ya tenía pago. NADA se borra: productos, importes, pagos y fotos quedan.
+  //  * Cada anulación queda además en el propio pedido (bitacora, solo se agrega) y como una copia
+  //    aparte en la colección pedidosAuditoria.
+  //  * No existe más "Eliminar pedido" y el código bloquea cualquier borrado de pedidos.
+  // =========================================================================================
+  function pedidoEstaAnulado(p){ return !!(p && (p.anulado || p.estado === "CANCELADO")); }
+  // Unifica las dos marcas EN MEMORIA (no escribe nada): anulado:true => estado CANCELADO, y
+  // estado CANCELADO => anulado:true. Devuelve el mismo objeto.
+  function pedidoNormalizarAnulacion(p){
+    if(!p) return p;
+    if(p.anulado && p.estado !== "CANCELADO"){
+      if(p._estadoReal === undefined) p._estadoReal = p.estado || "";
+      p.estado = "CANCELADO";
+    } else if(p.estado === "CANCELADO" && !p.anulado){
+      p.anulado = true; p._anuladoDerivado = true;
+    }
+    return p;
+  }
+  // Entrega (fecha) de un Masivo anulada por separado: p.entregasAnuladas.<fecha> = {por,en,motivo,...}
+  function masivoFechaAnulada(p, fecha){
+    var m = p && p.entregasAnuladas;
+    return !!(m && fecha && Object.prototype.hasOwnProperty.call(m, fecha) && m[fecha]);
+  }
+  // ¿Este renglón (producto+fecha) sigue vigente? No lo está si el pedido completo está anulado o,
+  // en un Masivo, si esa fecha se anuló sola. Los renglones NUNCA se borran del pedido.
+  function pedidoItemAnulado(p, it){
+    if(pedidoEstaAnulado(p)) return true;
+    return p && p.canal === "masivo" && it && masivoFechaAnulada(p, it.fecha);
+  }
+  // Renglones que SÍ cuentan para el importe (el pedido anulado completo sigue contando con todos
+  // sus renglones para el registro histórico: ahí se usa p.items directamente).
+  function pedidoItemsVigentes(p){
+    var items = (p && p.items) || [];
+    if(!p || p.canal !== "masivo" || !p.entregasAnuladas) return items;
+    return items.filter(function(it){ return !masivoFechaAnulada(p, it.fecha); });
+  }
+  function masivoFechasVigentes(p){
+    return masivoFechasEntrega(p).filter(function(f){ return !masivoFechaAnulada(p, f); });
+  }
+
+  // Cuadro único: resumen + avisos + MOTIVO obligatorio + PIN. Acepta el PIN personal de 4
+  // dígitos (mozosNombrePorPin) o un PIN administrativo (adminAuthValidarPin). Si el PIN o el
+  // motivo no son válidos NO se hace ningún cambio.
+  function dialogoAnulacion(cfg){
+    if(despachoPinAbierto) return;
+    despachoPinAbierto = true;
+    var overlay = document.createElement("div");
+    overlay.setAttribute("data-anulacion", "1");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;color:#222;border-radius:14px;padding:18px 16px;width:100%;max-width:400px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:inherit;";
+    var h = document.createElement("div");
+    h.style.cssText = "font-weight:700;font-size:17px;margin-bottom:6px;color:#8a1c14;";
+    h.textContent = cfg.titulo;
+    box.appendChild(h);
+    var res = document.createElement("div");
+    res.className = "anul-resumen";
+    res.style.cssText = "font-size:13.5px;color:#333;margin-bottom:8px;line-height:1.4;";
+    res.innerHTML = cfg.resumenHtml || "";
+    box.appendChild(res);
+    (cfg.avisos || []).forEach(function(a){
+      var av = document.createElement("div");
+      av.className = "anul-aviso";
+      av.style.cssText = "font-size:12.5px;background:#fff3cd;border:1px solid #e8c766;border-radius:8px;padding:6px 9px;margin-bottom:6px;color:#5b4300;";
+      av.textContent = a;
+      box.appendChild(av);
+    });
+    var lm = document.createElement("label");
+    lm.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
+    lm.textContent = "Motivo de la anulación (obligatorio)";
+    var motivo = document.createElement("textarea");
+    motivo.className = "anul-motivo"; motivo.rows = 2; motivo.maxLength = 300;
+    motivo.placeholder = "Ej.: el cliente canceló · pedido duplicado · error de digitación";
+    motivo.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:2px solid #bbb;border-radius:10px;resize:vertical;";
+    var lp = document.createElement("label");
+    lp.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
+    lp.textContent = "Tu PIN (personal de 4 dígitos o administrativo)";
+    var inp = document.createElement("input");
+    inp.type = "password"; inp.inputMode = "numeric"; inp.pattern = "[0-9]*"; inp.maxLength = 8; inp.autocomplete = "off";
+    inp.className = "anul-pin"; inp.placeholder = "PIN";
+    inp.style.cssText = "width:100%;box-sizing:border-box;font-size:22px;letter-spacing:8px;text-align:center;padding:9px;border:2px solid #bbb;border-radius:10px;";
+    var err = document.createElement("div");
+    err.className = "anul-error";
+    err.style.cssText = "color:#b3261e;font-size:13px;min-height:18px;margin-top:6px;";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;margin-top:10px;";
+    var bCancel = document.createElement("button");
+    bCancel.type = "button"; bCancel.textContent = "No anular"; bCancel.className = "btn btn-sm anul-cancelar";
+    bCancel.style.cssText = "flex:1;padding:12px;font-size:15px;";
+    var bOk = document.createElement("button");
+    bOk.type = "button"; bOk.textContent = cfg.etiquetaBoton || "Anular definitivamente"; bOk.className = "btn btn-sm btn-primary anul-confirmar";
+    bOk.style.cssText = "flex:1.4;padding:12px;font-size:15px;font-weight:700;background:#a83228;border-color:#a83228;";
+    row.appendChild(bCancel); row.appendChild(bOk);
+    box.appendChild(lm); box.appendChild(motivo); box.appendChild(lp); box.appendChild(inp); box.appendChild(err); box.appendChild(row);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    var validando = false;
+    function cerrar(){
+      if(overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      despachoPinAbierto = false;
+    }
+    function terminar(nombre, rol){
+      var m = motivo.value.replace(/\s+/g, " ").trim();
+      cerrar();
+      cfg.onOk(nombre, rol, m);
+    }
+    function confirmar(){
+      if(validando) return;
+      var m = motivo.value.replace(/\s+/g, " ").trim();
+      if(m.length < 5){ err.textContent = "Escribe el motivo de la anulación (mínimo 5 letras)."; motivo.focus(); return; }
+      var pin = (inp.value || "").trim();
+      if(!pin){ err.textContent = "Escribe tu PIN."; inp.focus(); return; }
+      var personal = mozosNombrePorPin(pin);
+      if(personal){ terminar(personal, "autorizado"); return; }
+      if(!adminAuthDisponible() || !ADMIN_AUTH || !ADMIN_AUTH.pines){
+        err.textContent = "PIN no reconocido. No se anuló nada."; inp.value = ""; inp.focus(); return;
+      }
+      validando = true;
+      adminAuthValidarPin(pin).then(function(nombre){
+        validando = false;
+        if(!nombre){ err.textContent = "PIN no reconocido. No se anuló nada."; inp.value = ""; inp.focus(); return; }
+        terminar(nombre, "administradora");
       }).catch(function(){
-        showToast("No se pudo cancelar. Intenta de nuevo.");
+        validando = false;
+        err.textContent = "No se pudo validar el PIN (revisa tu conexión). No se anuló nada.";
       });
+    }
+    bCancel.addEventListener("click", cerrar);
+    bOk.addEventListener("click", confirmar);
+    inp.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); confirmar(); } });
+    try{ motivo.focus(); }catch(e){}
+  }
+
+  // Copia de auditoría del pedido (sin las fotos de comprobante, que pueden pesar mucho).
+  function pedidoCopiaAuditoria(p){
+    var o = {};
+    Object.keys(p || {}).forEach(function(k){
+      if(k.charAt(0) === "_" || k === "comprobante" || k === "comprobante2") return;
+      o[k] = p[k];
+    });
+    try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return { numero: p && p.numero || "" }; }
+  }
+  function pedidoAuditoriaRegistrar(p, evento){
+    if(!db) return Promise.resolve();
+    var doc = Object.assign({ pedidoId: p.id, numero: p.numero || "", canal: p.canal || "", copia: pedidoCopiaAuditoria(p) }, evento);
+    return db.collection("pedidosAuditoria").add(doc).catch(function(e){
+      try{ console.warn("pedidosAuditoria: no se pudo guardar la copia (el pedido SÍ quedó anulado y con su bitácora).", e); }catch(x){}
     });
   }
+  function pedidoResumenAnulacionHtml(p, extra){
+    var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "—";
+    var total = pedidoTotalExistente(p);
+    return "<b>" + esc(p.numero || "—") + "</b> · " + esc(nombre) + "<br>Importe del pedido: <b>S/ " + fmt(total) + "</b>" +
+      (p.pagado ? " · <b style='color:#8a1c14'>PAGADO</b>" : "") + (extra ? "<br>" + extra : "");
+  }
+
+  // ANULACIÓN COMPLETA (todo el pedido). Es definitiva: no se reactiva.
+  function pedidoAnularCompleto(id){
+    var p = PEDIDOS && PEDIDOS.filter(function(x){ return x.id === id; })[0];
+    if(!p || !db || readOnly) return;
+    if(pedidoEstaAnulado(p)){ showToast("Este pedido ya está anulado."); return; }
+    var avisos = [];
+    if(p.pagado) avisos.push("Este pedido figura como PAGADO. Anularlo NO borra el pago: queda registrado y deberás revisar la devolución.");
+    if(p.canal === "masivo"){
+      var vig = masivoFechasVigentes(p).length;
+      avisos.push("Es un pedido masivo con " + vig + " entrega" + (vig === 1 ? "" : "s") + " programada" + (vig === 1 ? "" : "s") + ". Esto anula TODO el pedido. Para anular solo una fecha usa «Anular solo esta entrega».");
+      var hechas = Object.keys(p.entregasPorFecha || {}).filter(function(f){ return p.entregasPorFecha[f]; }).length;
+      if(hechas) avisos.push("Ya hay " + hechas + " entrega(s) registrada(s); se conservan en el historial.");
+    }
+    avisos.push("La anulación es DEFINITIVA. Para volver a pedirlo se genera un pedido nuevo. Nada se borra: queda todo el historial.");
+    dialogoAnulacion({
+      titulo: "Anular pedido completo",
+      resumenHtml: pedidoResumenAnulacionHtml(p),
+      avisos: avisos,
+      onOk: function(quien, rol, motivo){
+        var fresco = (PEDIDOS || []).filter(function(x){ return x.id === id; })[0] || p;
+        if(pedidoEstaAnulado(fresco)){ showToast("Este pedido ya había sido anulado por otra persona."); return; }
+        var ahora = Date.now();
+        var estadoAntes = fresco._estadoReal !== undefined ? fresco._estadoReal : (fresco.estado || "");
+        var mov = {
+          en: ahora, por: quien, rol: rol, accion: "anulacion_completa", motivo: motivo,
+          estadoAntes: estadoAntes, pagado: !!fresco.pagado, tipoPago: fresco.tipoPago || "",
+          importe: pedidoTotalExistente(fresco), renglones: (fresco.items || []).length
+        };
+        var payload = {
+          anulado: true, estado: "CANCELADO",
+          motivoAnulacion: motivo, fechaAnulacion: todayISO(),
+          anuladoPor: quien, anuladoRol: rol, anuladoEn: ahora,
+          estadoAntesAnulacion: estadoAntes, pagoAlAnular: !!fresco.pagado,
+          estadoHistorial: (fresco.estadoHistorial || []).concat([{ estado: "CANCELADO", en: ahora, por: quien, motivo: motivo }]),
+          bitacora: firebase.firestore.FieldValue.arrayUnion(mov)
+        };
+        db.collection("pedidos").doc(id).update(payload).then(function(){
+          showToast("Pedido " + (fresco.numero || "") + " anulado. Quedó registrado: " + quien + ".");
+          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_completa", en: ahora, por: quien, rol: rol, motivo: motivo, estadoAntes: estadoAntes });
+        }).catch(function(){
+          showToast("No se pudo anular. No se hizo ningún cambio. Intenta de nuevo.");
+        });
+      }
+    });
+  }
+
+  // ANULACIÓN INDIVIDUAL de UNA entrega (fecha) de un pedido Masivo. Solo marca esa fecha
+  // (entregasAnuladas.<fecha>); las demás siguen programadas y ningún renglón se borra.
+  function pedidoAnularEntregaMasivo(id, fecha){
+    var p = PEDIDOS && PEDIDOS.filter(function(x){ return x.id === id; })[0];
+    if(!p || !db || readOnly || p.canal !== "masivo") return;
+    if(pedidoEstaAnulado(p)){ showToast("Este pedido ya está anulado."); return; }
+    if(masivoFechasEntrega(p).indexOf(fecha) < 0){ showToast("Ese pedido no tiene entrega en esa fecha."); return; }
+    if(masivoFechaAnulada(p, fecha)){ showToast("Esa entrega ya estaba anulada."); return; }
+    var hecha = p.entregasPorFecha && p.entregasPorFecha[fecha];
+    if(hecha){ showToast("La entrega del " + fmtFechaDiaMes(fecha) + " ya se registró como entregada: no se puede anular."); return; }
+    var restantes = masivoFechasVigentes(p).filter(function(f){ return f !== fecha; });
+    if(restantes.length === 0){
+      if(!confirm("Esta es la ÚLTIMA entrega vigente de este pedido masivo. Anularla equivale a anular el pedido completo. ¿Continuar?")) return;
+      pedidoAnularCompleto(id);
+      return;
+    }
+    var lineas = (p.items || []).filter(function(it){ return it.fecha === fecha; });
+    var importe = round2(lineas.reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0));
+    var detalle = lineas.map(function(it){ return fmt(it.cantidad) + "× " + productoDisplay(it.producto); }).join(", ");
+    var avisos = ["Solo se anula la entrega del " + fmtFechaDiaMes(fecha) + ". Las otras " + restantes.length + " entrega(s) siguen programadas y nada se borra."];
+    if(p.pagado) avisos.push("El pedido figura PAGADO: revisa si corresponde devolver S/ " + fmt(importe) + " de esta fecha.");
+    dialogoAnulacion({
+      titulo: "Anular solo la entrega del " + fmtFechaDiaMes(fecha),
+      resumenHtml: pedidoResumenAnulacionHtml(p, "Entrega del " + esc(fmtFechaDiaMes(fecha)) + ": " + esc(detalle) + " — S/ " + fmt(importe)),
+      avisos: avisos,
+      etiquetaBoton: "Anular esta entrega",
+      onOk: function(quien, rol, motivo){
+        var fresco = (PEDIDOS || []).filter(function(x){ return x.id === id; })[0] || p;
+        if(pedidoEstaAnulado(fresco) || masivoFechaAnulada(fresco, fecha)){ showToast("Esa entrega ya había sido anulada."); return; }
+        if(fresco.entregasPorFecha && fresco.entregasPorFecha[fecha]){ showToast("Esa entrega se acaba de registrar como entregada: no se anuló."); return; }
+        var ahora = Date.now();
+        var payload = {};
+        payload["entregasAnuladas." + fecha] = { por: quien, rol: rol, en: ahora, motivo: motivo, importe: importe, renglones: lineas.length };
+        payload.bitacora = firebase.firestore.FieldValue.arrayUnion({
+          en: ahora, por: quien, rol: rol, accion: "anulacion_entrega", fecha: fecha, motivo: motivo,
+          pagado: !!fresco.pagado, importe: importe, renglones: lineas.length
+        });
+        db.collection("pedidos").doc(id).update(payload).then(function(){
+          showToast("Entrega del " + fmtFechaDiaMes(fecha) + " anulada. Las demás siguen programadas.");
+          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_entrega", fecha: fecha, en: ahora, por: quien, rol: rol, motivo: motivo, importe: importe });
+        }).catch(function(){
+          showToast("No se pudo anular la entrega. No se hizo ningún cambio. Intenta de nuevo.");
+        });
+      }
+    });
+  }
+
+  // "Cancelar" de Despacho = la MISMA anulación (con PIN y motivo), ya no un camino aparte.
+  function pedidoCancelarPedido(id){ pedidoAnularCompleto(id); }
+
+  // Nadie debe poder borrar un pedido desde esta app, ni por error ni a propósito: se bloquea el
+  // borrado de documentos de la colección pedidos (y de su auditoría). El borrado definitivo
+  // también debe prohibirse en las reglas de Firestore (ver instrucciones entregadas).
+  function pedidoBorradoBloqueado(ref){
+    try{ var c = ref && ref.parent && ref.parent.id; if(!c && ref && ref.path) c = String(ref.path).split("/")[0]; return c === "pedidos" || c === "pedidosAuditoria"; }catch(e){ return false; }
+  }
+  function blindarBorradoPedidos(){
+    var fs = (typeof firebase !== "undefined" && firebase.firestore) ? firebase.firestore : null;
+    if(!fs) return false;
+    function envolver(proto, nombre, refDe){
+      try{
+        if(!proto || typeof proto[nombre] !== "function" || proto[nombre].__blindado) return;
+        var orig = proto[nombre];
+        var nuevo = function(){
+          var ref = refDe(this, arguments);
+          if(pedidoBorradoBloqueado(ref)){
+            try{ console.error("BLOQUEADO: no se permite borrar pedidos. Anula el pedido en su lugar."); }catch(e){}
+            return Promise.reject(new Error("borrado-de-pedidos-bloqueado"));
+          }
+          return orig.apply(this, arguments);
+        };
+        nuevo.__blindado = true;
+        proto[nombre] = nuevo;
+      }catch(e){}
+    }
+    envolver(fs.DocumentReference && fs.DocumentReference.prototype, "delete", function(self){ return self; });
+    envolver(fs.WriteBatch && fs.WriteBatch.prototype, "delete", function(self, a){ return a[0]; });
+    envolver(fs.Transaction && fs.Transaction.prototype, "delete", function(self, a){ return a[0]; });
+    return true;
+  }
+  try{ blindarBorradoPedidos(); }catch(e){}
 
   // =========================================================================================
   // Req. 02 (dic-2026): ANULACIÓN DEFINITIVA + «Generar nuevo pedido»
@@ -16753,6 +17045,200 @@ var TRIPLES = [
     return fmtHora12(limaHoraHHMM(ms));
   }
   // =========================================================================================
+  // AUDITORÍA DE PEDIDOS (dic-2026, punto 6) -- Pedidos -> Control -> Auditoría de pedidos
+  // SOLO LEE (una consulta completa, igual que el Respaldo) y muestra:
+  //   1) números de pedido que faltan en la secuencia (posibles pedidos eliminados antes),
+  //      marcando los que además tienen copia en pedidosAuditoria;
+  //   2) pedidos "anulados" que seguían ACTIVOS en Despacho/Producción (la causa de anular 2 veces);
+  //   3) pedidos "cancelados" desde Despacho que no tienen motivo/responsable de anulación;
+  //   4) anulaciones sin motivo, responsable o fecha-hora; 5) anulados que tenían pago (revisar
+  //   devolución); 6) anulados con entregas ya registradas; 7) masivos con entregas anuladas.
+  // La única escritura posible es el botón «Reparar», con PIN administrativo: marca como
+  // CANCELADO (sin borrar nada) los pedidos del punto 2, dejando una entrada en su bitácora.
+  // =========================================================================================
+  var auditoriaPedidos = null;      // { cargando, error, datos, reparando }
+  function auditoriaNumero(n){ var s = String(n); while(s.length < 4) s = "0" + s; return s; }
+  function auditoriaAnalizar(lista, contadores, copias){
+    var pref = { D: { max: 0, nums: {}, contador: num(contadores.ultimoDelivery) },
+                 T: { max: 0, nums: {}, contador: num(contadores.ultimoTienda) },
+                 M: { max: 0, nums: {}, contador: num(contadores.ultimoMasivo) } };
+    var sinNumero = [];
+    lista.forEach(function(p){
+      var m = String(p.numero || "").match(/^([A-Za-z])-(\d+)$/);
+      if(!m || !pref[m[1].toUpperCase()]){ sinNumero.push(p); return; }
+      var P = pref[m[1].toUpperCase()], n = parseInt(m[2], 10);
+      P.nums[n] = true; if(n > P.max) P.max = n;
+    });
+    var enAuditoria = {};
+    (copias || []).forEach(function(c){ if(c && c.numero) enAuditoria[c.numero] = true; });
+    var faltantes = [];
+    Object.keys(pref).forEach(function(k){
+      var P = pref[k], tope = Math.max(P.max, P.contador);
+      for(var n = 1; n <= tope && n <= 20000; n++){
+        if(!P.nums[n]){ var num4 = k + "-" + auditoriaNumero(n); faltantes.push({ numero: num4, conCopia: !!enAuditoria[num4] }); }
+      }
+    });
+    var anulados = lista.filter(function(p){ return p.anulado || p.estado === "CANCELADO"; });
+    return {
+      total: lista.length, generado: Date.now(),
+      faltantes: faltantes,
+      anuladoActivo: lista.filter(function(p){ return p.anulado && p.estado !== "CANCELADO"; }),
+      canceladoSinMarca: lista.filter(function(p){ return p.estado === "CANCELADO" && !p.anulado; }),
+      anuladosIncompletos: anulados.filter(function(p){ return !p.motivoAnulacion || !p.anuladoPor || !p.anuladoEn; }),
+      anuladosConPago: anulados.filter(function(p){ return !!p.pagado; }),
+      anuladosConEntregas: anulados.filter(function(p){ var ef = p.entregasPorFecha || {}; return !!p.entregadoEn || Object.keys(ef).some(function(k){ return ef[k]; }); }),
+      masivosParciales: lista.filter(function(p){ return p.canal === "masivo" && p.entregasAnuladas && Object.keys(p.entregasAnuladas).length; }),
+      sinNumero: sinNumero, totalAnulados: anulados.length
+    };
+  }
+  function auditoriaEjecutar(){
+    if(!db || (auditoriaPedidos && auditoriaPedidos.cargando)) return;
+    auditoriaPedidos = { cargando: true };
+    renderPanel();
+    Promise.all([
+      db.collection("pedidos").get(),
+      db.collection("contadores").doc("pedidos").get(),
+      db.collection("pedidosAuditoria").get().catch(function(){ return null; })
+    ]).then(function(r){
+      var lista = [];
+      r[0].forEach(function(d){
+        var x = d.data(); x.id = d.id;
+        if(typeof x.comprobante === "string") x.comprobante = "[foto]";
+        if(typeof x.comprobante2 === "string") x.comprobante2 = "[foto]";
+        lista.push(x);
+      });
+      var copias = [];
+      if(r[2]) r[2].forEach(function(d){ copias.push(d.data()); });
+      auditoriaPedidos = { cargando: false, datos: auditoriaAnalizar(lista, (r[1] && r[1].exists && r[1].data()) || {}, copias), copiasLeidas: !!r[2] };
+      renderPanel();
+    }).catch(function(){
+      auditoriaPedidos = { cargando: false, error: true };
+      renderPanel();
+    });
+  }
+  function auditoriaReparar(){
+    var D = auditoriaPedidos && auditoriaPedidos.datos;
+    if(!D || !D.anuladoActivo.length || !db) return;
+    pedirPinAdministrativoYEjecutar(function(quien){
+      if(!confirm("Se marcarán como CANCELADOS " + D.anuladoActivo.length + " pedido(s) que ya estaban anulados pero seguían activos. No se borra nada y queda registrado a nombre de " + quien + ". ¿Continuar?")) return;
+      var ahora = Date.now();
+      auditoriaPedidos.reparando = true; renderPanel();
+      Promise.all(D.anuladoActivo.map(function(p){
+        return db.collection("pedidos").doc(p.id).update({
+          estado: "CANCELADO", estadoAntesAnulacion: p.estado || "",
+          estadoHistorial: (p.estadoHistorial || []).concat([{ estado: "CANCELADO", en: ahora, por: quien, motivo: "Reparación de auditoría: ya estaba anulado" }]),
+          bitacora: firebase.firestore.FieldValue.arrayUnion({ en: ahora, por: quien, rol: "administradora", accion: "reparacion_auditoria", estadoAntes: p.estado || "", detalle: "Estaba anulado pero seguía activo" })
+        }).then(function(){ return true; }).catch(function(){ return false; });
+      })).then(function(res){
+        var ok = res.filter(Boolean).length;
+        showToast("Reparados " + ok + " de " + res.length + " pedidos.");
+        auditoriaPedidos = null;
+        auditoriaEjecutar();
+      });
+    });
+  }
+  function auditoriaExcel(){
+    var D = auditoriaPedidos && auditoriaPedidos.datos;
+    if(!D) return;
+    if(typeof XLSX === "undefined"){ showToast("No se pudo cargar el lector de Excel. Revisa tu conexión e intenta de nuevo."); return; }
+    try{
+      var wb = XLSX.utils.book_new();
+      function hoja(nombre, cab, filas){ XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab].concat(filas.length ? filas : [["(ninguno)"]])), nombre); }
+      var fila = function(p){ return [p.numero || "", tituloCase((p.cliente && p.cliente.nombre) || ""), p.estado || "", p.anulado ? "sí" : "no", p.pagado ? "sí" : "no", p.motivoAnulacion || "", p.anuladoPor || "", p.anuladoEn ? fmtFechaHoraMillis(p.anuladoEn) : (p.fechaAnulacion || "")]; };
+      var cab = ["N.º", "Cliente", "Estado", "Anulado", "Pagado", "Motivo", "Anulado por", "Fecha/hora anulación"];
+      hoja("Resumen", ["Control", "Cantidad"], [["Pedidos revisados", D.total], ["Números faltantes", D.faltantes.length], ["Anulados que seguían activos", D.anuladoActivo.length], ["Cancelados sin marca de anulación", D.canceladoSinMarca.length], ["Anulaciones incompletas", D.anuladosIncompletos.length], ["Anulados con pago", D.anuladosConPago.length], ["Anulados con entregas", D.anuladosConEntregas.length], ["Masivos con entregas anuladas", D.masivosParciales.length]]);
+      hoja("Números faltantes", ["N.º", "¿Tiene copia de auditoría?"], D.faltantes.map(function(f){ return [f.numero, f.conCopia ? "sí" : "no"]; }));
+      hoja("Anulados activos", cab, D.anuladoActivo.map(fila));
+      hoja("Cancelados sin marca", cab, D.canceladoSinMarca.map(fila));
+      hoja("Anulación incompleta", cab, D.anuladosIncompletos.map(fila));
+      hoja("Anulados con pago", cab, D.anuladosConPago.map(fila));
+      hoja("Anulados con entregas", cab, D.anuladosConEntregas.map(fila));
+      XLSX.writeFile(wb, "auditoria-pedidos-" + todayISO() + ".xlsx");
+      showToast("Auditoría descargada.");
+    }catch(e){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
+  }
+  function buildAuditoriaPedidosView(){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .4rem";
+    h2.textContent = "Auditoría de pedidos";
+    card.appendChild(pedidosSecHead("auditoria", h2));
+    var hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Revisa TODOS los pedidos guardados: números que faltan, anulados que seguían activos, anulaciones sin motivo o responsable y anulados con pago. Solo lee; no cambia nada (salvo el botón «Reparar», con PIN administrativo).";
+    card.appendChild(hint);
+    var A = auditoriaPedidos;
+    var btnRow = document.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0;";
+    var run = document.createElement("button");
+    run.type = "button"; run.className = "btn btn-sm btn-primary aud-ejecutar";
+    run.textContent = A && A.datos ? "🔄 Volver a auditar" : "🔎 Ejecutar auditoría";
+    run.disabled = !!(A && (A.cargando || A.reparando));
+    run.addEventListener("click", function(){ auditoriaPedidos = null; auditoriaEjecutar(); });
+    btnRow.appendChild(run);
+    card.appendChild(btnRow);
+    if(A && A.cargando){ var c = document.createElement("div"); c.className = "empty-state"; c.textContent = "Leyendo todos los pedidos… puede tardar unos segundos."; card.appendChild(c); wrap.appendChild(card); return wrap; }
+    if(A && A.error){ var e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No se pudo leer los pedidos. Revisa tu conexión e intenta de nuevo."; card.appendChild(e); wrap.appendChild(card); return wrap; }
+    if(!A || !A.datos){ var v = document.createElement("div"); v.className = "empty-state"; v.textContent = "Toca «Ejecutar auditoría» para revisar los pedidos."; card.appendChild(v); wrap.appendChild(card); return wrap; }
+    var D = A.datos;
+    var xl = document.createElement("button");
+    xl.type = "button"; xl.className = "btn btn-sm aud-excel"; xl.textContent = "📊 Descargar Excel";
+    xl.addEventListener("click", auditoriaExcel);
+    btnRow.appendChild(xl);
+    if(D.anuladoActivo.length){
+      var rp = document.createElement("button");
+      rp.type = "button"; rp.className = "btn btn-sm aud-reparar"; rp.style.cssText = "color:var(--bad);border-color:var(--bad);";
+      rp.textContent = "Reparar los " + D.anuladoActivo.length + " anulados que siguen activos";
+      rp.addEventListener("click", auditoriaReparar);
+      btnRow.appendChild(rp);
+    }
+    var tiles = document.createElement("div");
+    tiles.className = "stat-row";
+    function tile(label, n, malo, sub){
+      var t = document.createElement("div"); t.className = "stat-tile";
+      t.innerHTML = "<div class='stat-tile-body'><div class='stat-tile-label'>" + esc(label) + "</div><div class='stat-tile-value" + (malo && n ? " bad" : "") + "'>" + n + "</div>" + (sub ? "<div class='entrega-secundaria'>" + esc(sub) + "</div>" : "") + "</div>";
+      return t;
+    }
+    tiles.appendChild(tile("Pedidos revisados", D.total, false, D.totalAnulados + " anulados"));
+    tiles.appendChild(tile("Números que faltan", D.faltantes.length, true, "posibles pedidos eliminados"));
+    tiles.appendChild(tile("Anulados que seguían activos", D.anuladoActivo.length, true, "debían salir de Despacho"));
+    tiles.appendChild(tile("Cancelados sin marca", D.canceladoSinMarca.length, true, "sin motivo/responsable"));
+    tiles.appendChild(tile("Anulaciones incompletas", D.anuladosIncompletos.length, true, "falta motivo, quién o cuándo"));
+    tiles.appendChild(tile("Anulados con pago", D.anuladosConPago.length, true, "revisar devolución"));
+    card.appendChild(tiles);
+    function seccion(titulo, lista, conMotivo){
+      var t = document.createElement("div"); t.className = "camp-sub-title"; t.textContent = titulo + " (" + lista.length + ")";
+      card.appendChild(t);
+      if(!lista.length){ var ok = document.createElement("div"); ok.className = "hint"; ok.textContent = "Sin observaciones."; card.appendChild(ok); return; }
+      var tw = document.createElement("div"); tw.className = "table-wrap";
+      var h = "<table class='data-table aud-tabla'><thead><tr><th>N.º</th><th>Cliente</th><th>Estado</th><th>Pagado</th><th>Detalle</th></tr></thead><tbody>";
+      lista.slice(0, 60).forEach(function(p){
+        h += "<tr><td><strong>" + esc(p.numero || "—") + "</strong></td><td>" + esc(tituloCase((p.cliente && p.cliente.nombre) || "") || "—") + "</td><td>" + esc(PEDIDO_ESTADO_LABEL[p.estado] || p.estado || "—") + "</td><td>" + (p.pagado ? "Sí" : "No") + "</td><td>" +
+          esc(conMotivo ? ((p.motivoAnulacion || "sin motivo") + " · " + (p.anuladoPor || "sin responsable") + (p.anuladoEn ? " · " + fmtFechaHoraMillis(p.anuladoEn) : "")) : "") + "</td></tr>";
+      });
+      if(lista.length > 60) h += "<tr><td colspan='5'>… y " + (lista.length - 60) + " más (descarga el Excel para verlos todos).</td></tr>";
+      tw.innerHTML = h + "</tbody></table>"; card.appendChild(tw);
+    }
+    var tf = document.createElement("div"); tf.className = "camp-sub-title"; tf.textContent = "Números de pedido que faltan (" + D.faltantes.length + ")";
+    card.appendChild(tf);
+    var hf = document.createElement("div"); hf.className = "hint";
+    hf.textContent = D.faltantes.length
+      ? D.faltantes.slice(0, 80).map(function(f){ return f.numero + (f.conCopia ? " (con copia de auditoría)" : ""); }).join(" · ") + (D.faltantes.length > 80 ? " …" : "") + ". Un número puede faltar también porque se reservó y el guardado falló; si faltaba uno que sí se había tomado, hay que revisarlo en la copia de seguridad."
+      : "No falta ningún número: la secuencia está completa.";
+    card.appendChild(hf);
+    seccion("Anulados que seguían activos en otros módulos", D.anuladoActivo, true);
+    seccion("Cancelados desde Despacho sin marca de anulación", D.canceladoSinMarca, true);
+    seccion("Anulaciones sin motivo, responsable o fecha-hora", D.anuladosIncompletos, true);
+    seccion("Anulados que tenían pago (revisar devolución)", D.anuladosConPago, true);
+    seccion("Anulados con entregas ya registradas", D.anuladosConEntregas, true);
+    seccion("Masivos con alguna entrega anulada por separado", D.masivosParciales, false);
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  // =========================================================================================
   // Req. 03 (dic-2026): PEDIDOS TOMADOS -- CONTROL COMERCIAL
   // Criterio de fechas: el día en que se TOMÓ el pedido (createdAt, hora de Lima), sin importar
   // para cuándo es la entrega ni cuándo se pague. Una sola fuente (buildPedidosTomadosRows) para
@@ -16808,7 +17294,7 @@ var TRIPLES = [
       if(f.origen === "sinorigen" && origen !== "") return;
       if(f.modal !== "todas" && modalidad !== f.modal) return;
       var productosLabel = (p.items || []).map(function(it){ return fmt(it.cantidad) + "x " + productoDisplay(it.producto); }).join(", ");
-      var total = round2((p.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(p.deliveryMonto));
+      var total = round2((pedidoEstaAnulado(p) ? (p.items || []) : pedidoItemsVigentes(p)).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(p.deliveryMonto));
       var canalLabel = CANAL_LABEL[p.canal] || p.canal;
       if(p.canal === "masivo" && p.masivoModo){ canalLabel += " (" + (p.masivoModo === "delivery" ? "Delivery" : "Recojo") + ")"; }
       var clase = campClase(p);
@@ -16891,8 +17377,8 @@ var TRIPLES = [
   function buildPedidosTomadosHTML(f){
     f = f || pedidosTomadosFiltro();
     var rows = buildPedidosTomadosRows(f);
-    var thStyle = "background:#4472c4; color:#fff; font-weight:700; padding:5px 8px; border:1px solid #ccc; text-align:left;";
-    var tdStyle = "padding:4px 8px; border-bottom:1px solid #ddd;";
+    var thStyle = "background:#f6e3bd; color:#3a2415; font-weight:700; padding:6px 8px; border:1px solid #5a3a22; text-align:left;";
+    var tdStyle = "padding:4px 8px; border-bottom:1px solid #c9b48d; color:#1f1208;";
     var html = '<div style="font-family:Arial,Helvetica,sans-serif; max-width:1100px; margin:0 auto 1.5rem; background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact;">';
     html += '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 4px; border-bottom:2px solid #ddd; flex-wrap:wrap; gap:.4rem;">';
     html += '<div style="font-size:18px; font-weight:800; color:#5a3a22;">PEDIDOS TOMADOS — CONTROL COMERCIAL</div>';
@@ -16991,7 +17477,7 @@ var TRIPLES = [
             else if(e[0] === "sub") ws[ref].s = { font:{ italic:true, sz:10, color:{rgb:"666666"} } };
             else if(e[0] === "fecha") ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:DARK} } };
             else if(e[0] === "seccion") ws[ref].s = { font:{ bold:true, sz:11, color:{rgb:ORANGE} } };
-            else if(e[0] === "cab") ws[ref].s = { font:{ bold:true, color:{rgb:"FFFFFF"} }, fill:{ fgColor:{rgb:BLUE} }, alignment:{ horizontal:"center" } };
+            else if(e[0] === "cab") ws[ref].s = { font:{ bold:true, color:{rgb:"FFFFFF"} }, fill:{ fgColor:{rgb:DARK} }, alignment:{ horizontal:"center" } };
             else if(e[0] === "total") ws[ref].s = { font:{ bold:true, color:{rgb:DARK} }, fill:{ fgColor:{rgb:LIGHT} } };
           }
         });
@@ -17445,7 +17931,8 @@ var TRIPLES = [
             if(rec.firma && rec.firma !== firma){ modificado = true; estado = "PENDIENTE"; }
             else estado = rec.estado;
           }
-          if(p.anulado){
+          var anulLinea = !!p.anulado || (p.canal === "masivo" && masivoFechaAnulada(p, it.fecha));
+          if(anulLinea){
             if(!rec || !produccionAreaRecActivo(rec) || rec.cierre) return;
           }
           var linea = {
@@ -17456,7 +17943,7 @@ var TRIPLES = [
             fecha: it.fecha, hora: p.hora || "", obs: String(it.obs || "").trim(),
             tipo: pedidoTipoEntregaLabel(p), creadoEn: p.createdAt || null,
             firma: firma, rec: rec, estado: estado, modificado: modificado,
-            anulado: !!p.anulado, sinPago: !!pedidoNecesitaPagoPrevio(p),
+            anulado: anulLinea, sinPago: !!pedidoNecesitaPagoPrevio(p),
             entregaMs: produccionAreaEntregaMs(it.fecha, p.hora)
           };
           if(area === "carnes") produccionCarnesAplicar(linea);
@@ -18863,17 +19350,21 @@ var TRIPLES = [
     if(!area) return;
     var x = compFilasExport(areaKey), d = x.datos;
     var etiqueta = areaKey === "*" ? "Todas las áreas" : produccionAreaLabel(areaKey);
-    var th = "padding:4px 6px;border:1px solid #999;background:#eee;font-size:11px;text-align:left;";
-    var td = "padding:4px 6px;border:1px solid #bbb;font-size:11px;";
-    var h = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 4px;font-size:16px;'>Comprometido por fecha — " + esc(etiqueta) + "</h2>" +
-      "<div style='font-size:12px;margin-bottom:8px;'>Entregas del " + esc(fmtFechaCorta(x.rango[0])) + " al " + esc(fmtFechaCorta(x.rango[1])) + " (ambos incluidos). Comprometido = pagado o crédito autorizado; por pagar aparte; anulados excluidos.</div>";
+    // Impresión: letra grande, texto negro y encabezado gris claro con borde oscuro. No depende de
+    // colores de fondo (muchas impresoras/PDF los omiten y el texto blanco del encabezado se perdía).
+    var th = "padding:7px 9px;border:1.5px solid #5a3a22;background:#f6e3bd;color:#3a2415;font-size:14px;font-weight:700;text-align:center;";
+    var thL = th.replace("text-align:center;", "text-align:left;");
+    var td = "padding:7px 9px;border:1px solid #5a3a22;color:#1f1208;background:#fff;font-size:14px;text-align:center;";
+    var tdL = td.replace("text-align:center;", "text-align:left;font-weight:600;");
+    var h = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 6px;font-size:22px;color:#5a3a22;text-transform:none;border-bottom:3px solid #c2660c;padding-bottom:4px;'>Comprometido por fecha — " + esc(etiqueta) + "</h2>" +
+      "<div style='font-size:14px;margin-bottom:12px;color:#000;'>Entregas del " + esc(fmtFechaCorta(x.rango[0])) + " al " + esc(fmtFechaCorta(x.rango[1])) + " (ambos incluidos). Comprometido = pagado o crédito autorizado; por pagar aparte; anulados excluidos.</div>";
     if(!x.claves.length){ h += "<div>No hay pedidos con entrega en este periodo.</div></div>"; }
     else {
-      h += "<table style='border-collapse:collapse;width:100%;'><thead><tr><th style='" + th + "'>Producto</th>" + d.fechas.map(function(f){ return "<th style='" + th + "'>" + esc(produccionAreaFechaCorta(f)) + "</th>"; }).join("") + "<th style='" + th + "'>Total comprometido</th><th style='" + th + "'>Por pagar</th></tr></thead><tbody>";
+      h += "<table style='border-collapse:collapse;width:100%;'><thead><tr><th style='" + thL + "'>Producto</th>" + d.fechas.map(function(f){ return "<th style='" + th + "'>" + esc(produccionAreaFechaCorta(f)) + "</th>"; }).join("") + "<th style='" + th + "'>Total comprometido</th><th style='" + th + "'>Por pagar</th></tr></thead><tbody>";
       x.claves.forEach(function(k){
         var pr = d.productos[k];
-        h += "<tr><td style='" + td + "'>" + esc(productoDisplay(pr.nombre)) + "</td>" + d.fechas.map(function(f){ var q = pr.porFecha[f]; return "<td style='" + td + "'>" + (q && q.conf ? esc(produccionAreaFmtCant(q.conf, pr.unidad)) : "—") + "</td>"; }).join("") +
-          "<td style='" + td + "'><b>" + esc(produccionAreaFmtCant(pr.conf, pr.unidad)) + "</b></td><td style='" + td + "'>" + (pr.pot ? esc(produccionAreaFmtCant(pr.pot, pr.unidad)) : "—") + "</td></tr>";
+        h += "<tr><td style='" + tdL + "'>" + esc(productoDisplay(pr.nombre)) + "</td>" + d.fechas.map(function(f){ var q = pr.porFecha[f]; return "<td style='" + td + "'>" + (q && q.conf ? esc(produccionAreaFmtCant(q.conf, pr.unidad)) : "—") + "</td>"; }).join("") +
+          "<td style='" + td + "font-size:16px;'><b>" + esc(produccionAreaFmtCant(pr.conf, pr.unidad)) + "</b></td><td style='" + td + "'>" + (pr.pot ? esc(produccionAreaFmtCant(pr.pot, pr.unidad)) : "—") + "</td></tr>";
       });
       h += "</tbody></table></div>";
     }
@@ -19335,7 +19826,7 @@ var TRIPLES = [
     var busquedaInput = document.createElement("input");
     busquedaInput.type = "search";
     busquedaInput.id = "pedidosListaBusquedaInput";
-    busquedaInput.placeholder = "Cliente, N.º pedido, teléfono o RUC/DNI…";
+    busquedaInput.placeholder = "Cliente, razón social, producto, teléfono o N.º pedido…";
     busquedaInput.value = pedidosListaBusqueda;
     // renderPanel() reconstruye TODO el panel (igual que el resto de Pedidos), lo que borra y
     // vuelve a crear este input en cada tecla -- sin esto, el navegador le quita el foco
@@ -19354,7 +19845,7 @@ var TRIPLES = [
     if(pedidosListaBusqueda.trim()){
       var busquedaHint = document.createElement("div");
       busquedaHint.className = "hint";
-      busquedaHint.textContent = "Buscando en TODOS los pedidos guardados (se ignora la fecha y el origen mientras haya texto acá).";
+      busquedaHint.textContent = "Buscando en TODOS los pedidos cargados (se ignora la fecha y el origen mientras haya texto acá). Escribe varias palabras si quieres afinar: «pan juana», «panetón 999».";
       buscarCol.appendChild(busquedaHint);
     }
     filtrosRow.appendChild(buscarCol);
@@ -19425,6 +19916,7 @@ var TRIPLES = [
     var resultadosLbl = document.createElement("div");
     resultadosLbl.className = "pedidos-resultados-label";
     resultadosLbl.textContent = "Resultados";
+    resultadosLbl.id = "pedidosResultadosLabel";
     card.appendChild(resultadosLbl);
 
     var targetFecha = pedidosListaFecha || todayISO();
@@ -19439,11 +19931,12 @@ var TRIPLES = [
       return true;
     });
 
+    if(busquedaActiva){ resultadosLbl.textContent = "Resultados: " + pedidosFiltrados.length + " coincidencia" + (pedidosFiltrados.length === 1 ? "" : "s"); }
     if(pedidosFiltrados.length === 0){
       var empty = document.createElement("div");
       empty.className = "empty-state";
       empty.textContent = busquedaActiva
-        ? "No se encontró ningún pedido con ese nombre, N° de orden, teléfono o RUC/DNI."
+        ? "No se encontró ningún pedido con ese cliente, razón social, producto, teléfono o N.º de orden."
         : (PEDIDOS.length === 0
           ? "Todavía no hay pedidos registrados."
           : (pedidosListaVerTodos ? "No hay pedidos de este origen." : "No hay pedidos con entrega esta fecha (prueba cambiar la fecha, o \"Ver todos\")."));
@@ -19466,7 +19959,7 @@ var TRIPLES = [
     tableWrap.className = "table-wrap";
     var table = document.createElement("table");
     table.className = "data-table";
-    table.innerHTML = "<thead><tr><th>N°</th><th>Entrega</th><th>Cliente</th><th>Origen</th><th>Canal</th><th>Productos</th><th>Total</th><th>Estado comercial</th><th>Estado producción</th><th>Entregado</th><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody>";
+    table.innerHTML = "<thead><tr><th>N°</th><th>Entrega</th><th>Cliente</th><th>Origen</th><th>Canal</th><th>Productos</th><th>Total</th><th>Estado comercial</th><th>Estado producción</th><th>Entregado</th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody>";
     // Para la fila de detalle expandible de un pedido Masivo (colspan = todas las columnas).
     var PEDIDOS_TABLE_COLS = table.querySelectorAll("thead th").length;
     var tbody = table.querySelector("tbody");
@@ -19498,7 +19991,7 @@ var TRIPLES = [
       var itemsValidos = (p.items||[]).filter(function(it){ return it.producto && it.producto.trim() && num(it.cantidad) > 0; });
       var esMasivo = p.canal === "masivo";
       var productosLabel = itemsValidos.map(function(it){ return it.cantidad + "x " + productoDisplay(it.producto); }).join(", ");
-      var subtotal = (p.items||[]).reduce(function(s,it){ return s + num(it.cantidad)*num(it.precio); }, 0) + num(p.deliveryMonto);
+      var subtotal = (pedidoEstaAnulado(p) ? (p.items||[]) : pedidoItemsVigentes(p)).reduce(function(s,it){ return s + num(it.cantidad)*num(it.precio); }, 0) + num(p.deliveryMonto);
       // Pedido Masivo: en vez de las líneas completas (pueden ser docenas), un resumen
       // ejecutivo -- "Francés + Francés Especial · 14 entregas · 2 productos" -- con "Ver
       // detalle" para desplegar la lista completa (fecha, producto, cantidad, precio, subtotal)
@@ -19571,20 +20064,24 @@ var TRIPLES = [
         // escrito o inventado simplemente no identifica a nadie (no se guarda nada).
         var fechaVistaDespacho = despachoFechaActual();
         var recogidoDia = p.entregasPorFecha && p.entregasPorFecha[fechaVistaDespacho];
-        if(recogidoDia){
-          entregadoBtnHtml = "<button type='button' class='chip good pedido-quitar-recogido-dia' data-id='" + p.id + "' data-fecha='" + fechaVistaDespacho + "' title='" + esc(fmtFechaHoraMillis(recogidoDia.en) + (recogidoDia.por ? " — " + recogidoDia.por : "")) + "'>✓ Recogido " + esc(fmtFechaDiaMes(fechaVistaDespacho)) + "</button>";
+        if(pedidoEstaAnulado(p)){
+          entregadoBtnHtml = "—";
+        } else if(masivoFechaAnulada(p, fechaVistaDespacho)){
+          entregadoBtnHtml = "<span class='chip bad'>Entrega anulada " + esc(fmtFechaDiaMes(fechaVistaDespacho)) + "</span>";
+        } else if(recogidoDia){
+          entregadoBtnHtml = "<button type='button' class='chip good pedido-quitar-recogido-dia' data-id='" + p.id + "' data-fecha='" + fechaVistaDespacho + "' title='" + esc(fmtFechaHoraMillis(recogidoDia.en) + (recogidoDia.por ? " — " + recogidoDia.por : "")) + "'>✓ " + (pedidoRequiereReparto(p) ? "Entregado" : "Recogido") + " " + esc(fmtFechaDiaMes(fechaVistaDespacho)) + "</button>";
         } else if(readOnly){
           entregadoBtnHtml = "—";
         } else {
           entregadoBtnHtml = "<div class='recogido-dia-wrap'>" +
             "<input type='text' inputmode='numeric' pattern='[0-9]*' maxlength='4' autocomplete='off' class='recogido-pin-input' data-id='" + p.id + "' placeholder='PIN'>" +
-            "<button type='button' class='btn btn-sm pedido-marcar-recogido-dia' data-id='" + p.id + "' data-fecha='" + fechaVistaDespacho + "'>Marcar recogido</button>" +
+            "<button type='button' class='btn btn-sm pedido-marcar-recogido-dia' data-id='" + p.id + "' data-fecha='" + fechaVistaDespacho + "'>" + pedidoAccionEntregaTxt(p) + "</button>" +
             "</div>";
         }
       } else {
         entregadoBtnHtml = p.entregadoEn
-          ? ("<button type='button' class='chip good pedido-quitar-entrega' data-id='" + p.id + "' title='" + esc(fmtFechaHoraMillis(p.entregadoEn) + (p.entregadoPor ? " — " + p.entregadoPor : "")) + "'>✓ Entregado</button>")
-          : (readOnly ? "—" : "<button type='button' class='btn btn-sm pedido-entregar' data-id='" + p.id + "'>Marcar entregado</button>");
+          ? ("<button type='button' class='chip good pedido-quitar-entrega' data-id='" + p.id + "' title='" + esc(fmtFechaHoraMillis(p.entregadoEn) + (p.entregadoPor ? " — " + p.entregadoPor : "")) + "'>✓ " + (pedidoRequiereReparto(p) ? "Entregado" : "Recogido") + "</button>")
+          : ((readOnly || pedidoEstaAnulado(p)) ? "—" : "<button type='button' class='btn btn-sm pedido-entregar' data-id='" + p.id + "'>" + pedidoAccionEntregaTxt(p) + "</button>");
       }
       tr.innerHTML =
         "<td>" + esc(p.numero || "—") + "</td>" +
@@ -19603,22 +20100,37 @@ var TRIPLES = [
             "<button type='button' class='btn btn-sm pedido-pdf' data-id='" + p.id + "'>📄 Imprimir pedido completo</button>"
           : "<button type='button' class='btn btn-sm pedido-pdf' data-id='" + p.id + "'>Generar PDF</button>") + "</td>" +
         "<td><button type='button' class='btn btn-sm pedido-preview' data-id='" + p.id + "'>Vista previa</button></td>" +
-        "<td>" + anularBtnHtml + "</td>" +
-        "<td>" + (readOnly ? "" : '<button type="button" class="btn-del pedido-del" data-id="' + p.id + '" title="Eliminar pedido">✕</button>') + "</td>";
+        "<td>" + anularBtnHtml + "</td>";
       tbody.appendChild(tr);
 
       if(esMasivo){
         var detTr = document.createElement("tr");
         detTr.className = "pedido-masivo-detalle-row";
         detTr.hidden = !pedidosMasivoDetalleAbierto[p.id];
+        var fechasMarcadas = {};
         var detBody = itemsValidos.map(function(it){
           var sub = num(it.cantidad) * num(it.precio);
-          return "<tr><td>" + esc(it.fecha || "—") + "</td><td>" + esc(productoDisplay(it.producto)) + "</td><td>" + fmt(it.cantidad) + "</td><td>S/ " + fmt(it.precio) + "</td><td>S/ " + fmt(sub) + "</td></tr>";
+          var anulFecha = masivoFechaAnulada(p, it.fecha);
+          var estiloFila = anulFecha ? " style='text-decoration:line-through;color:#8a8a8a;'" : "";
+          var accion = "";
+          if(it.fecha && !fechasMarcadas[it.fecha]){
+            fechasMarcadas[it.fecha] = true;
+            var rec = p.entregasPorFecha && p.entregasPorFecha[it.fecha];
+            if(anulFecha){
+              var ea = p.entregasAnuladas[it.fecha];
+              accion = "<span class='chip bad' title='" + esc((ea.motivo || "") + " — " + (ea.por || "") + (ea.en ? " · " + fmtFechaHoraMillis(ea.en) : "")) + "'>Entrega anulada</span>";
+            } else if(rec){
+              accion = "<span class='chip good'>✓ " + (pedidoRequiereReparto(p) ? "Entregada" : "Recogida") + "</span>";
+            } else if(!readOnly && !pedidoEstaAnulado(p)){
+              accion = "<button type='button' class='btn btn-sm pedido-anular-entrega' data-id='" + p.id + "' data-fecha='" + esc(it.fecha) + "' title='Anula SOLO la entrega de esta fecha; las demás siguen programadas'>Anular solo esta entrega</button>";
+            }
+          }
+          return "<tr" + estiloFila + "><td>" + esc(it.fecha || "—") + (accion ? "<div style='text-decoration:none;margin-top:.25rem;'>" + accion + "</div>" : "") + "</td><td>" + esc(productoDisplay(it.producto)) + "</td><td>" + fmt(it.cantidad) + "</td><td>S/ " + fmt(it.precio) + "</td><td>S/ " + fmt(sub) + "</td></tr>";
         }).join("");
-        var totalDetalle = itemsValidos.reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0);
+        var totalDetalle = (pedidoEstaAnulado(p) ? itemsValidos : itemsValidos.filter(function(it){ return !masivoFechaAnulada(p, it.fecha); })).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0);
         detTr.innerHTML = "<td colspan='" + PEDIDOS_TABLE_COLS + "'><div class='pedido-masivo-detalle-wrap'>" +
           "<table class='pedido-masivo-detalle-table'><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>" + detBody + "</tbody>" +
-          "<tfoot><tr><td colspan='4'>Total</td><td>S/ " + fmt(totalDetalle) + "</td></tr></tfoot></table>" +
+          "<tfoot><tr><td colspan='4'>Total vigente</td><td>S/ " + fmt(totalDetalle) + "</td></tr></tfoot></table>" +
         "</div></td>";
         tbody.appendChild(detTr);
       }
@@ -19703,10 +20215,10 @@ var TRIPLES = [
           var p = PEDIDOS.filter(function(x){ return x.id === id; })[0];
           if(!p || !db) return;
           var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "este cliente";
-          var quien = prompt('Vas a marcar como entregado el pedido de "' + nombre + '".\n\n¿Quién lo entregó? (opcional, puedes dejarlo en blanco):');
+          var quien = prompt('Vas a marcar como ' + (pedidoRequiereReparto(p) ? 'entregado' : 'recogido') + ' el pedido de "' + nombre + '".\n\n¿Quién lo ' + (pedidoRequiereReparto(p) ? 'entregó' : 'entregó al cliente') + '? (opcional, puedes dejarlo en blanco):');
           if(quien === null) return;
           db.collection("pedidos").doc(id).update({ entregadoEn: Date.now(), entregadoPor: quien.trim() }).then(function(){
-            showToast("Pedido marcado como entregado.");
+            showToast("Pedido marcado como " + (pedidoRequiereReparto(p) ? "entregado" : "recogido") + ".");
           }).catch(function(){
             showToast("No se pudo actualizar. Intenta de nuevo.");
           });
@@ -19776,54 +20288,15 @@ var TRIPLES = [
           });
         });
       });
-      tbody.querySelectorAll(".pedido-del").forEach(function(btn){
-        btn.addEventListener("click", function(){
-          var id = btn.getAttribute("data-id");
-          var p = PEDIDOS.filter(function(x){ return x.id === id; })[0];
-          if(!p || !db) return;
-          // Antes bastaba un solo "Aceptar" en el confirm() del navegador -- muy fácil de tocar
-          // sin querer, sobre todo en celular, y sin vuelta atrás. Ahora hay que escribir
-          // "ELIMINAR" a propósito, con una advertencia aparte si el pedido ya está pagado.
-          var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "este cliente";
-          var msg = 'Vas a eliminar el pedido de "' + nombre + '". Esto no se puede deshacer.';
-          if(p.pagado) msg += '\n\n⚠ OJO: este pedido ya está marcado como PAGADO.';
-          msg += '\n\nEscribe ELIMINAR (en mayúsculas) para confirmar:';
-          var typed = prompt(msg);
-          if(typed === null) return;
-          if(typed.trim().toUpperCase() !== "ELIMINAR"){
-            showToast("No se eliminó: no escribiste ELIMINAR.");
-            return;
-          }
-          db.collection("pedidos").doc(id).delete().then(function(){
-            // Si su foto estaba aparte, se borra también (si falla no importa: queda huérfana).
-            if(pedidoFotosSeparadas(p)){ pedidoFotosCacheOlvidar(id); db.collection(PEDIDOS_FOTOS_COL).doc(id).delete().catch(function(){}); }
-          }).catch(function(){
-            showToast("No se pudo eliminar. Intenta de nuevo.");
-          });
-        });
-      });
+      // (Ya no existe "Eliminar pedido": ningún pedido se borra. Solo se ANULA, con PIN y motivo.)
       // Anular: a diferencia de Eliminar, no borra el pedido -- se queda visible en la lista
       // marcado como ANULADO junto con el motivo, y deja de contar en Producción, Cuentas por
       // Cobrar y los reportes del día (para que el equipo no lo prepare por error).
       tbody.querySelectorAll(".pedido-anular").forEach(function(btn){
-        btn.addEventListener("click", function(){
-          var id = btn.getAttribute("data-id");
-          var p = PEDIDOS.filter(function(x){ return x.id === id; })[0];
-          if(!p || !db) return;
-          var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "este cliente";
-          var motivo = prompt('Vas a anular el pedido de "' + nombre + '".\n\nEscribe el motivo de la anulación:');
-          if(motivo === null) return;
-          if(!motivo.trim()){ showToast("No se anuló: falta el motivo."); return; }
-          db.collection("pedidos").doc(id).update({
-            anulado: true,
-            motivoAnulacion: motivo.trim(),
-            fechaAnulacion: todayISO()
-          }).then(function(){
-            showToast("Pedido anulado.");
-          }).catch(function(){
-            showToast("No se pudo anular. Intenta de nuevo.");
-          });
-        });
+        btn.addEventListener("click", function(){ pedidoAnularCompleto(btn.getAttribute("data-id")); });
+      });
+      tbody.querySelectorAll(".pedido-anular-entrega").forEach(function(btn){
+        btn.addEventListener("click", function(){ pedidoAnularEntregaMasivo(btn.getAttribute("data-id"), btn.getAttribute("data-fecha")); });
       });
       // Req. 02: ya no existe "Reactivar" -- un pedido anulado es definitivo. Para volver a
       // pedirlo se genera uno NUEVO (ver generarNuevoDesdeAnulado).
@@ -19951,6 +20424,7 @@ var TRIPLES = [
         var total = campRound2(sub + deliv);
         var clase = campClase(p);
         var esMasivo = p.canal === "masivo";
+        if(esMasivo && clase !== "anulado" && masivoFechaAnulada(p, f)) clase = "anulado";
         var entRec = esMasivo ? masivoEntregaDia(p, f) : null;
         var entregado = esMasivo ? !!entRec : (p.estado === "ENTREGADO");
         var entregadoEn = esMasivo ? (entRec && entRec.en) : p.entregadoEn;
@@ -20469,19 +20943,20 @@ var TRIPLES = [
     var area = document.getElementById("printArea");
     if(!area) return;
     var d = campDatosDia(fecha), kd = d.kd, cd = campConteo(kd.conf);
-    var th = "padding:4px 6px;border:1px solid #999;background:#eee;text-align:left;font-size:11px;";
-    var td = "padding:4px 6px;border:1px solid #bbb;font-size:11px;vertical-align:top;";
+    var th = "padding:6px 8px;border:1.5px solid #5a3a22;background:#f6e3bd;color:#3a2415;text-align:left;font-size:13px;font-weight:700;";
+    var td = "padding:6px 8px;border:1px solid #5a3a22;color:#1f1208;background:#fff;text-align:left;font-size:13px;vertical-align:top;";
     function tabla(titulo, lst){
-      var h = "<h3 style='margin:14px 0 4px;font-size:13px;'>" + esc(titulo) + " (" + lst.length + ")</h3>";
-      if(!lst.length) return h + "<div style='font-size:11px;color:#666;'>Ninguno.</div>";
+      var h = "<h3 style='margin:16px 0 6px;font-size:16px;color:#c2660c;'>" + esc(titulo) + " (" + lst.length + ")</h3>";
+      if(!lst.length) return h + "<div style='font-size:13px;color:#333;'>Ninguno.</div>";
       h += "<table style='border-collapse:collapse;width:100%;'><thead><tr><th style='" + th + "'>Hora</th><th style='" + th + "'>N.º</th><th style='" + th + "'>Cliente</th><th style='" + th + "'>Productos</th><th style='" + th + "'>Modalidad</th><th style='" + th + "'>Responsable</th><th style='" + th + "'>Entrega</th><th style='" + th + "'>Importe</th></tr></thead><tbody>";
       lst.slice().sort(campCmpHora).forEach(function(e){
-        h += "<tr><td style='" + td + "'>" + esc(e.hora ? fmtHora12(e.hora) : "Sin hora") + "</td><td style='" + td + "'>" + esc(e.numero) + "</td><td style='" + td + "'>" + esc(e.cliente) + "</td><td style='" + td + "'>" + esc(campProductosTxt(e)) + "</td><td style='" + td + "'>" + esc(campModalLabel(e)) + "</td><td style='" + td + "'>" + esc(e.responsable || "—") + "</td><td style='" + td + "'>" + esc(campEntregaLabel(e)) + "</td><td style='" + td + "'>S/ " + fmt(e.total) + "</td></tr>";
+        var tdn = td + "white-space:nowrap;";
+        h += "<tr><td style='" + tdn + "'>" + esc(e.hora ? fmtHora12(e.hora) : "Sin hora") + "</td><td style='" + tdn + "'>" + esc(e.numero) + "</td><td style='" + td + "'>" + esc(e.cliente) + "</td><td style='" + td + "'>" + esc(campProductosTxt(e)) + "</td><td style='" + td + "'>" + esc(campModalLabel(e)) + "</td><td style='" + td + "'>" + esc(e.responsable || "—") + "</td><td style='" + td + "'>" + esc(campEntregaLabel(e)) + "</td><td style='" + tdn + "'>S/ " + fmt(e.total) + "</td></tr>";
       });
       return h + "</tbody></table>";
     }
-    area.innerHTML = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 4px;font-size:16px;'>Agenda de entregas — " + esc(fmtFechaLarga(fecha)) + "</h2>" +
-      "<div style='font-size:12px;margin-bottom:6px;'>" + esc(d.camp ? d.camp.nombre : "") + " · Confirmados: <b>" + cd.n + "</b> (Delivery " + cd.delivery + " · Recojo " + cd.recojo + ") · Entregados " + cd.entregadas + " · Por entregar " + cd.porEntregar + " · Por pagar " + kd.porpagar.length + " · Anulados " + kd.anul.length + "</div>" +
+    area.innerHTML = "<div style='font-family:Arial,sans-serif;color:#000;'><h2 style='margin:0 0 6px;font-size:22px;color:#5a3a22;text-transform:none;border-bottom:3px solid #c2660c;padding-bottom:4px;'>Agenda de entregas — " + esc(fmtFechaLarga(fecha)) + "</h2>" +
+      "<div style='font-size:14px;margin-bottom:8px;color:#000;'>" + esc(d.camp ? d.camp.nombre : "") + " · Confirmados: <b>" + cd.n + "</b> (Delivery " + cd.delivery + " · Recojo " + cd.recojo + ") · Entregados " + cd.entregadas + " · Por entregar " + cd.porEntregar + " · Por pagar " + kd.porpagar.length + " · Anulados " + kd.anul.length + "</div>" +
       tabla("Confirmados", kd.conf) + tabla("Pendientes de pago", kd.porpagar) + tabla("Anulados", kd.anul) + "</div>";
     setPrintOrientation(true);
     doWindowPrint("Agenda de entregas " + fecha);
@@ -21446,7 +21921,7 @@ var TRIPLES = [
         var pinBtn = document.createElement("button");
         pinBtn.type = "button";
         pinBtn.className = "desp-btn desp-btn-primary";
-        pinBtn.textContent = "Marcar entregado";
+        pinBtn.textContent = pedidoAccionEntregaTxt(p);
         pinBtn.addEventListener("click", function(){
           if(!db || pinBtn.disabled) return;
           var pin = pinInput.value.trim();
@@ -21604,17 +22079,20 @@ var TRIPLES = [
     var cancelado = pOrig.estado === "CANCELADO";
     var entregadas = 0;
     fechas.forEach(function(f){ if(masivoEntregaDia(pOrig, f)) entregadas++; });
+    var totalVigentes = fechas.filter(function(f){ return !masivoFechaAnulada(pOrig, f); }).length;
+    var nAnuladas = fechas.length - totalVigentes;
     var det = document.createElement("details");
     det.className = "mas-prog";
     if(abierto) det.open = true;
     var sum = document.createElement("summary");
-    sum.textContent = "📅 Programación: " + masivoProgramacionTxt(fechas) + " · " + entregadas + " de " + fechas.length + " entregadas";
+    sum.textContent = "📅 Programación: " + masivoProgramacionTxt(fechas) + " · " + entregadas + " de " + totalVigentes + " entregadas" + (nAnuladas ? " (" + nAnuladas + " anulada" + (nAnuladas === 1 ? "" : "s") + ")" : "");
     det.appendChild(sum);
     var rows = fechas.map(function(f){
       var rec = masivoEntregaDia(pOrig, f);
       var d = new Date(f + "T12:00:00");
       var estTxt, estCls;
       if(rec){ estTxt = "Entregado" + (rec.en ? " " + fmtHoraCortaMillis(rec.en) : ""); estCls = "mas-ok"; }
+      else if(masivoFechaAnulada(pOrig, f)){ estTxt = "Entrega anulada"; estCls = "mas-pend"; }
       else if(cancelado){ estTxt = "Cancelado"; estCls = "mas-pend"; }
       else { estTxt = "Pendiente"; estCls = "mas-pend"; }
       return "<tr" + (f === fechaSel ? " class='mas-sel'" : "") + "><td>" + esc(DIAS_LARGO[d.getDay()] + " " + fmtFechaDiaMes(f)) + "</td><td>" +
@@ -21860,6 +22338,7 @@ var TRIPLES = [
       estadoSelect.style.border = "1px solid var(--border)";
       estadoSelect.style.borderRadius = "8px";
       PEDIDO_ESTADOS.forEach(function(e){
+        if(e === "CANCELADO") return;   // anular = botón «Anular pedido» (PIN + motivo), no este selector
         var opt = document.createElement("option");
         opt.value = e;
         opt.textContent = (PEDIDO_ESTADO_EMOJI[e] || "") + " " + PEDIDO_ESTADO_LABEL[e];
@@ -21899,11 +22378,25 @@ var TRIPLES = [
       cancelarBtn.className = "btn btn-sm";
       cancelarBtn.style.color = "var(--bad)";
       cancelarBtn.style.borderColor = "var(--bad)";
-      cancelarBtn.textContent = "Cancelar pedido";
+      cancelarBtn.textContent = esMasivo ? "Anular pedido completo" : "Anular pedido";
       cancelarBtn.addEventListener("click", function(){
-        pedidoCancelarPedido(p.id);
         closePedidoDespachoDetalle();
+        pedidoAnularCompleto(p.id);
       });
+      if(esMasivo){
+        var anularDiaBtn = document.createElement("button");
+        anularDiaBtn.type = "button";
+        anularDiaBtn.className = "btn btn-sm";
+        anularDiaBtn.style.color = "var(--bad)";
+        anularDiaBtn.style.borderColor = "var(--bad)";
+        anularDiaBtn.style.marginRight = ".5rem";
+        anularDiaBtn.textContent = "Anular solo la entrega del " + fmtFechaDiaMes(fechaVista);
+        anularDiaBtn.addEventListener("click", function(){
+          closePedidoDespachoDetalle();
+          pedidoAnularEntregaMasivo(p.id, fechaVista);
+        });
+        cancelarWrap.appendChild(anularDiaBtn);
+      }
       cancelarWrap.appendChild(cancelarBtn);
       body.appendChild(cancelarWrap);
     }
@@ -22457,7 +22950,7 @@ var TRIPLES = [
       return !p.pagado && !p.anulado && num(p.cliente && p.cliente.diasCredito) > 0;
     }).map(function(p){
       var venc = pedidoVencimiento(p);
-      var total = (p.items||[]).reduce(function(s,it){ return s + num(it.cantidad)*num(it.precio); }, 0) + num(p.deliveryMonto);
+      var total = pedidoItemsVigentes(p).reduce(function(s,it){ return s + num(it.cantidad)*num(it.precio); }, 0) + num(p.deliveryMonto);
       return { p: p, venc: venc, total: total, dias: venc ? diasHasta(venc) : null };
     });
     pendientes.sort(function(a, b){
@@ -27202,6 +27695,7 @@ var TRIPLES = [
       if(!p.estado || p.estado === "ENTREGADO" || p.estado === "CANCELADO" || !pedidoEsDelDiaOperativo(p)) return false;
       // Masivo: si la entrega de HOY ya se confirmó, no es trabajo pendiente aunque el pedido siga abierto.
       if(p.canal === "masivo" && masivoEntregaDia(p, todayISO())) return false;
+      if(p.canal === "masivo" && masivoFechaAnulada(p, todayISO())) return false;
       return true;
     });
     if(!colaInicializada){
@@ -27257,6 +27751,9 @@ var TRIPLES = [
       // por sobre todo ("ningún pedido se pierda"). Si falta, se asume NUEVO (recién
       // ingresado), que es el estado real de un pedido que nadie ha tocado todavía.
       list.forEach(function(p){ if(!p.estado) p.estado = "NUEVO"; });
+      // Anulación única: "anulado" y estado CANCELADO se tratan como lo mismo en TODOS los módulos
+      // (Despacho, Producción, Campañas, Cuentas por Cobrar...). Solo en memoria: no escribe nada.
+      list.forEach(pedidoNormalizarAnulacion);
       list.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
       PEDIDOS = list;
       // No repintamos si está en "Nuevo pedido": así no se pierde lo que está escribiendo
@@ -27343,7 +27840,7 @@ var TRIPLES = [
     var hastaMs = new Date(pedidosBusquedaHasta + "T23:59:59").getTime();
     db.collection("pedidos").where("createdAt", ">=", desdeMs).where("createdAt", "<=", hastaMs).get().then(function(snap){
       var list = [];
-      snap.forEach(function(doc){ var data = doc.data(); data.id = doc.id; list.push(data); });
+      snap.forEach(function(doc){ var data = doc.data(); data.id = doc.id; list.push(pedidoNormalizarAnulacion(data)); });
       list.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
       pedidosBusquedaResultados = list;
       pedidosBusquedaCargando = false;
@@ -27534,6 +28031,7 @@ var TRIPLES = [
     };
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
+    try{ blindarBorradoPedidos(); }catch(e){}
     // 6-nov-2026: la app se quedaba en "Cargando datos…" en TODOS los equipos (la conexión en
     // vivo de Firestore respondía 200 pero casi no bajaban datos: 333 kB en más de 400 s). Eso pasa
     // cuando una red, router o antivirus traba la conexión continua ("streaming") de Firestore.
