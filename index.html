@@ -237,6 +237,15 @@
   .pedidos-nav-group{ display:flex; flex-direction:column; gap:.45rem; }
   .pedidos-nav-label{ font-size:.66rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-muted); }
   .pedidos-nav-btns{ display:flex; flex-wrap:wrap; gap:.4rem; }
+  .pedidos-user-bar{ display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:0 0 .7rem; padding:.5rem .8rem; border:1px solid var(--border); background:var(--surface); border-radius:12px; font-size:.88rem; color:var(--ink-soft); }
+  .pedidos-user-bar .pub-txt{ flex:1; min-width:150px; }
+  .pedidos-user-bar .pub-nombre{ color:var(--ink); }
+  .mov-cambio{ font-size:.82rem; line-height:1.35; }
+  .mov-campo{ font-weight:700; }
+  .mov-antes{ color:#8a1c14; }
+  .mov-despues{ color:#2f7a4d; font-weight:600; }
+  .mov-detalle{ font-size:.8rem; color:var(--ink-soft); }
+  .mov-tabla td{ vertical-align:top; }
   .pedidos-nav-btn{ display:inline-flex; align-items:center; gap:.4rem; border:1px solid var(--border); background:var(--surface); color:var(--ink-soft); padding:.52rem 1.05rem; border-radius:999px; font-size:.85rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; transition:filter .12s ease; }
   .pedidos-nav-btn:hover{ border-color:var(--accent); }
   .pedidos-nav-btn.active{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
@@ -8725,6 +8734,8 @@ var TRIPLES = [
     // "mocca" (igual que "Todos los pedidos") -- no hace falta un color nuevo para esto.
     auditoria:  { color:"espresso", svg:"<path d='M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6l-8-3Z'/><path d='m8.5 12 2.4 2.4 4.6-4.8'/>" },
     campanas:   { color:"caramelo", svg:"<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M8 3v4M16 3v4'/><path d='M12 13.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3Z'/>" },
+    usuarios:   { color:"cafe",     svg:"<circle cx='12' cy='8' r='3.4'/><path d='M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6'/>" },
+    movimientos:{ color:"mocca",    svg:"<circle cx='12' cy='12' r='8.5'/><path d='M12 7v5l3.2 2'/>" },
     precios:    { color:"mocca",    svg:"<path d='M12.5 3H7a2 2 0 0 0-2 2v5.5a2 2 0 0 0 .6 1.4l8 8a2 2 0 0 0 2.8 0l5-5a2 2 0 0 0 0-2.8l-8-8a2 2 0 0 0-1.4-.6Z'/><circle cx='8.2' cy='8.2' r='1.4'/>" }
   };
   function pedidosIconSvgHtml(key){
@@ -12663,6 +12674,1216 @@ var TRIPLES = [
     return tableWrap;
   }
 
+  // =========================================================================================
+  // CONTROL DE USUARIOS EN PEDIDOS (dic-2026) -- pedido urgente de Jessica, campaña navideña
+  // "Necesitamos identificar cualquier error o movimiento realizado dentro del sistema."
+  //  1-2. Cada persona tiene su usuario y PIN de 4 dígitos (Administración -> Usuarios y PIN).
+  //       Ya no se escribe el responsable a mano: sale de quien inició sesión con su PIN.
+  //  3-5. Cada creación, modificación, cambio de horario/cantidades, pago, anulación o despacho
+  //       queda en la colección append-only "pedidosHistorial" con quién, fecha, hora y los valores
+  //       ANTES y DESPUÉS. Se registra en un solo punto (el acceso a la colección "pedidos"), así
+  //       que ningún botón nuevo ni antiguo se puede saltar el registro.
+  //  6.   Anular un pedido, o modificar uno ya PAGADO, pide el PIN de administración.
+  //  7.   El historial no tiene ningún botón de editar/borrar y el borrado está bloqueado en la app.
+  //  8.   "Cambiar usuario" (barra superior) pide el PIN de la otra persona; la sesión también
+  //       se suelta sola tras 15 minutos sin tocar nada.
+  //  9.   Crear/desactivar usuarios y restablecer PIN: solo desde Administración, con PIN admin.
+  //  10.  El responsable ORIGINAL del pedido (atendidoPor/creadoPor) nunca se pisa: quien modifica
+  //       después queda en "ultimoMovimientoPor" y en el historial, no en el pedido original.
+  // Los PIN nunca se guardan en claro: solo un hash SHA-256 con sal propia por usuario.
+  // =========================================================================================
+  var USUARIOS_PEDIDOS = null;            // null = cargando · {} = sin usuarios · {id:{nombre,rol,activo,salt,pinHash,...}}
+  var USUARIOS_PEDIDOS_CFG = { aceptarPinMozos: true };
+  var USUARIOS_PEDIDOS_ERROR = false;
+  var usuariosPedidosUnsub = null;
+  var usuariosPedidosRetryTimer = null;
+  var PEDIDOS_SESION_KEY = "arqueo_pedidos_usuario";
+  var PEDIDOS_IDLE_MS = 15 * 60 * 1000;
+  var pedidosUsuarioSesion = null;
+  var pedidosSoloConsulta = false;
+  var pedidosUltimaActividad = Date.now();
+  var pedidosPinFallos = 0;
+  var pedidosPinBloqueadoHasta = 0;
+  var pedidosSesionId = (function(){ try{ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }catch(e){ return "s"; } })();
+  var HIST_AUTH = {};                     // pedidoId -> { por, en }  (autorización de administración vigente 30 min)
+  var HIST_SHADOW = {};                   // pedidoId -> { en, data }  (última foto conocida tras escribir)
+  var HIST_PENDIENTES_KEY = "arqueo_hist_pendientes";
+  var histErrorAvisado = false;
+
+  // ---------- SHA-256 síncrono (para validar PIN al instante, sin promesas) ----------
+  var SHA256_K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  function sha256Sync(texto){
+    var s = unescape(encodeURIComponent(String(texto == null ? "" : texto)));
+    var bytes = [];
+    for(var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i) & 0xff);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while(bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    function rotr(x, n){ return (x >>> n) | (x << (32 - n)); }
+    var w = new Array(64);
+    for(var off = 0; off < bytes.length; off += 64){
+      for(var t = 0; t < 16; t++){
+        w[t] = ((bytes[off + t*4] << 24) | (bytes[off + t*4 + 1] << 16) | (bytes[off + t*4 + 2] << 8) | bytes[off + t*4 + 3]) | 0;
+      }
+      for(t = 16; t < 64; t++){
+        var s0 = rotr(w[t-15], 7) ^ rotr(w[t-15], 18) ^ (w[t-15] >>> 3);
+        var s1 = rotr(w[t-2], 17) ^ rotr(w[t-2], 19) ^ (w[t-2] >>> 10);
+        w[t] = (w[t-16] + s0 + w[t-7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for(t = 0; t < 64; t++){
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + SHA256_K[t] + w[t]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var mj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + mj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = "";
+    for(var k = 0; k < 8; k++){ hex += ("00000000" + (H[k] >>> 0).toString(16)).slice(-8); }
+    return hex;
+  }
+  function usuarioSalAleatoria(){
+    var out = "";
+    try{
+      var arr = new Uint8Array(12); crypto.getRandomValues(arr);
+      for(var i = 0; i < arr.length; i++) out += ("0" + arr[i].toString(16)).slice(-2);
+      return out;
+    }catch(e){ for(var j = 0; j < 24; j++) out += Math.floor(Math.random() * 16).toString(16); return out; }
+  }
+  function usuarioHashPin(sal, pin){ return sha256Sync(String(sal) + ":" + String(pin)); }
+  function usuarioNormNombre(n){ return pedidoBusquedaNormTexto(String(n || "")); }
+
+  // ---------- Resolver un PIN -> persona ----------
+  // Orden: usuarios activos de Pedidos · administración (config/adminAuth) · PIN antiguos de
+  // Mozos (mientras Jessica no los apague). Un usuario de Pedidos con el mismo nombre que un mozo
+  // antiguo (p. ej. July) reemplaza al mozo: el PIN viejo de ese nombre ya no entra.
+  function usuarioResolverPin(pin){
+    pin = String(pin == null ? "" : pin).trim();
+    if(!/^\d{4,6}$/.test(pin)) return null;
+    var us = USUARIOS_PEDIDOS || {};
+    var nombres = {};
+    var hallado = null;
+    Object.keys(us).forEach(function(id){
+      var u = us[id]; if(!u || !u.nombre) return;
+      nombres[usuarioNormNombre(u.nombre)] = true;
+      if(hallado || u.activo === false || !u.salt || !u.pinHash) return;
+      if(usuarioHashPin(u.salt, pin) === u.pinHash){
+        hallado = { id: id, nombre: u.nombre, rol: u.rol === "administradora" ? "administradora" : "trabajador", origen: "usuario" };
+      }
+    });
+    if(hallado) return hallado;
+    if(ADMIN_AUTH && ADMIN_AUTH.pines){
+      var hh = sha256Sync(pin);
+      if(Object.prototype.hasOwnProperty.call(ADMIN_AUTH.pines, hh)){
+        var nom = ADMIN_AUTH.pines[hh];
+        return { id: "admin:" + usuarioNormNombre(nom), nombre: nom, rol: "administradora", origen: "admin" };
+      }
+    }
+    if(USUARIOS_PEDIDOS_CFG.aceptarPinMozos !== false){
+      var mozo = mozosNombrePorPin(pin);
+      if(mozo && !nombres[usuarioNormNombre(mozo)]){
+        return { id: "mozo:" + usuarioNormNombre(mozo), nombre: mozo, rol: "trabajador", origen: "mozos" };
+      }
+    }
+    return null;
+  }
+  // ¿El PIN ya lo usa alguien (aunque esté desactivado)? Para no repetir PIN entre personas.
+  function usuarioPinEnUso(pin, exceptoId){
+    pin = String(pin || "").trim();
+    var us = USUARIOS_PEDIDOS || {};
+    var uso = Object.keys(us).some(function(id){
+      var u = us[id]; if(!u || id === exceptoId || !u.salt || !u.pinHash) return false;
+      return usuarioHashPin(u.salt, pin) === u.pinHash;
+    });
+    if(uso) return true;
+    if(ADMIN_AUTH && ADMIN_AUTH.pines && Object.prototype.hasOwnProperty.call(ADMIN_AUTH.pines, sha256Sync(pin))) return true;
+    return !!mozosNombrePorPin(pin);
+  }
+  function usuarioGenerarPin(){
+    for(var intento = 0; intento < 400; intento++){
+      var n;
+      try{ var a = new Uint32Array(1); crypto.getRandomValues(a); n = a[0] % 10000; }catch(e){ n = Math.floor(Math.random() * 10000); }
+      var pin = ("0000" + n).slice(-4);
+      if(/^(\d)\1{3}$/.test(pin) || pin === "1234" || pin === "4321" || pin === "0123" || pin === "2580") continue;
+      if(!usuarioPinEnUso(pin)) return pin;
+    }
+    return "";
+  }
+
+  // ---------- Sesión ----------
+  function pedidosUsuarioLeerSesion(){
+    if(pedidosUsuarioSesion) return pedidosUsuarioSesion;
+    try{
+      var s = sessionStorage.getItem(PEDIDOS_SESION_KEY);
+      if(s){ var o = JSON.parse(s); if(o && o.nombre) pedidosUsuarioSesion = o; }
+    }catch(e){}
+    return pedidosUsuarioSesion;
+  }
+  function pedidosUsuarioActual(){
+    var u = pedidosUsuarioLeerSesion();
+    if(!u) return null;
+    if(Date.now() - pedidosUltimaActividad > PEDIDOS_IDLE_MS){ pedidosUsuarioSoltar(true, "inactividad"); return null; }
+    if(u.origen === "usuario" && USUARIOS_PEDIDOS){
+      var d = USUARIOS_PEDIDOS[u.id];
+      if(!d || d.activo === false){ pedidosUsuarioSoltar(true, "usuario desactivado"); return null; }
+    }
+    return u;
+  }
+  function pedidosUsuarioFijar(u){
+    var previo = pedidosUsuarioLeerSesion();
+    pedidosUsuarioSesion = { id: u.id, nombre: u.nombre, rol: u.rol, origen: u.origen, en: Date.now() };
+    pedidosSoloConsulta = false;
+    pedidosUltimaActividad = Date.now();
+    try{ sessionStorage.setItem(PEDIDOS_SESION_KEY, JSON.stringify(pedidosUsuarioSesion)); }catch(e){}
+    try{ pedidoSetAtendidoDefault(u.nombre); }catch(e){}
+    try{ setDespachoEncargado(u.nombre); }catch(e){}
+    pedidosBarraRefrescar();
+    if(!previo || previo.id !== u.id){
+      histSesion(previo ? "cambio_usuario" : "inicio_sesion", { detalle: previo ? ("De " + previo.nombre + " a " + u.nombre) : ("Entró " + u.nombre) });
+    }
+  }
+  function pedidosUsuarioSoltar(porInactividad, causa){
+    var previo = pedidosUsuarioSesion;
+    pedidosUsuarioSesion = null;
+    try{ sessionStorage.removeItem(PEDIDOS_SESION_KEY); }catch(e){}
+    try{ pedidoSetAtendidoDefault(""); }catch(e){}
+    if(porInactividad) pedidosSoloConsulta = true;   // la pantalla sigue visible (Despacho/Producción); lo siguiente que se escriba pedirá PIN
+    if(previo) histSesion(porInactividad ? "sesion_cerrada" : "salida", { detalle: (porInactividad ? "Sesión cerrada (" + (causa || "inactividad") + "): " : "Salió ") + previo.nombre, por: previo });
+    pedidosBarraRefrescar();
+  }
+  (function(){
+    function toque(){ pedidosUltimaActividad = Date.now(); }
+    try{
+      document.addEventListener("pointerdown", toque, true);
+      document.addEventListener("keydown", toque, true);
+      document.addEventListener("touchstart", toque, true);
+      setInterval(function(){
+        if(pedidosUsuarioSesion || pedidosUsuarioLeerSesion()){ pedidosUsuarioActual(); }
+      }, 30000);
+    }catch(e){}
+  })();
+
+  // ---------- Modal de PIN (login, cambio de usuario, autorización de administración) ----------
+  function pedidosLoginModal(cfg){
+    cfg = cfg || {};
+    if(document.querySelector("[data-pedidos-login]")){ return; }
+    var overlay = document.createElement("div");
+    overlay.setAttribute("data-pedidos-login", cfg.soloAdmin ? "admin" : "usuario");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;color:#222;border-radius:14px;padding:18px 16px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:inherit;";
+    var h = document.createElement("div");
+    h.style.cssText = "font-weight:700;font-size:16px;margin-bottom:4px;";
+    h.textContent = cfg.titulo || "Escribe tu PIN";
+    var sub = document.createElement("div");
+    sub.style.cssText = "font-size:13px;color:#555;margin-bottom:10px;line-height:1.35;";
+    sub.textContent = cfg.sub || "Es tu PIN personal. Así queda registrado quién hace cada cosa.";
+    var inp = document.createElement("input");
+    inp.type = "password"; inp.inputMode = "numeric"; inp.pattern = "[0-9]*"; inp.maxLength = 6; inp.autocomplete = "off";
+    inp.className = "pl-pin"; inp.placeholder = "PIN";
+    inp.style.cssText = "width:100%;box-sizing:border-box;font-size:24px;letter-spacing:8px;text-align:center;padding:10px;border:2px solid #bbb;border-radius:10px;";
+    var err = document.createElement("div");
+    err.className = "pl-error";
+    err.style.cssText = "color:#b3261e;font-size:13px;min-height:18px;margin-top:6px;";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;margin-top:10px;";
+    var bCancel = document.createElement("button");
+    bCancel.type = "button"; bCancel.textContent = "Cancelar"; bCancel.className = "btn btn-sm pl-cancel";
+    bCancel.style.cssText = "flex:1;padding:12px;font-size:15px;";
+    var bOk = document.createElement("button");
+    bOk.type = "button"; bOk.textContent = cfg.boton || "Entrar"; bOk.className = "btn btn-sm btn-primary pl-ok";
+    bOk.style.cssText = "flex:1;padding:12px;font-size:15px;font-weight:700;";
+    row.appendChild(bCancel); row.appendChild(bOk);
+    box.appendChild(h); box.appendChild(sub); box.appendChild(inp); box.appendChild(err); box.appendChild(row);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    function cerrar(){ if(overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+    function confirmar(){
+      var r = pedidosValidarPinConLimite(inp.value, cfg.soloAdmin);
+      if(r.error){ err.textContent = r.error; inp.value = ""; try{ inp.focus(); }catch(e){} return; }
+      cerrar();
+      if(cfg.fijar !== false && !cfg.soloAdmin) pedidosUsuarioFijar(r.usuario);
+      if(cfg.onOk) cfg.onOk(r.usuario);
+    }
+    bCancel.addEventListener("click", function(){ cerrar(); if(cfg.onCancel) cfg.onCancel(); });
+    bOk.addEventListener("click", confirmar);
+    inp.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); confirmar(); } });
+    try{ inp.focus(); }catch(e){}
+  }
+  // Valida con límite de intentos (5 seguidos -> espera de 30 s). Devuelve {usuario} o {error}.
+  function pedidosValidarPinConLimite(pinTxt, soloAdmin){
+    var ahora = Date.now();
+    if(pedidosPinBloqueadoHasta > ahora){
+      return { error: "Demasiados intentos. Espera " + Math.ceil((pedidosPinBloqueadoHasta - ahora) / 1000) + " segundos." };
+    }
+    var pin = String(pinTxt || "").trim();
+    if(!pin) return { error: "Escribe tu PIN." };
+    var u = usuarioResolverPin(pin);
+    if(!u || (soloAdmin && u.rol !== "administradora")){
+      pedidosPinFallos++;
+      histSesion(soloAdmin ? "pin_admin_incorrecto" : "pin_incorrecto", { detalle: (soloAdmin && u) ? ("Intentó autorizar " + u.nombre + " sin ser administración") : "PIN no reconocido" });
+      if(pedidosPinFallos >= 5){ pedidosPinFallos = 0; pedidosPinBloqueadoHasta = Date.now() + 30000; return { error: "Demasiados intentos. Espera 30 segundos." }; }
+      return { error: soloAdmin ? "Se necesita el PIN de administración." : "PIN no reconocido." };
+    }
+    pedidosPinFallos = 0;
+    return { usuario: u };
+  }
+  // Pide usuario si no hay: resuelve con la persona; rechaza si cancela.
+  function pedidosConUsuario(){
+    var u = pedidosUsuarioActual();
+    if(u) return Promise.resolve(u);
+    return new Promise(function(resolve, reject){
+      pedidosLoginModal({
+        titulo: "¿Quién eres?",
+        sub: "Para guardar este cambio necesitamos saber quién lo hace. Escribe tu PIN personal.",
+        onOk: resolve,
+        onCancel: function(){ reject(new Error("sin-usuario")); }
+      });
+    });
+  }
+  // Autorización de administración (PIN admin). onOk(adminUsuario) solo si el PIN es de administración.
+  function pedirAutorizacionAdmin(cfg, onOk, onCancel){
+    pedidosLoginModal({
+      titulo: (cfg && cfg.titulo) || "Autorización de administración",
+      sub: (cfg && cfg.sub) || "Esto necesita el PIN de administración.",
+      boton: (cfg && cfg.boton) || "Autorizar",
+      soloAdmin: true,
+      onOk: onOk,
+      onCancel: onCancel
+    });
+  }
+
+  // ---------- Barra "Usuario: X" y pantalla de ingreso ----------
+  function pedidosRolTxt(u){ return u && u.rol === "administradora" ? "administración" : "personal"; }
+  function pedidosBarraEl(){
+    var bar = document.createElement("div");
+    bar.className = "pedidos-user-bar";
+    var u = pedidosUsuarioActual();
+    if(u){
+      bar.innerHTML = "<span class='pub-ico'>👤</span><span class='pub-txt'>Usuario: <strong class='pub-nombre'></strong> <span class='pub-rol'></span></span>";
+      bar.querySelector(".pub-nombre").textContent = u.nombre;
+      bar.querySelector(".pub-rol").textContent = "· " + pedidosRolTxt(u);
+      var bc = document.createElement("button");
+      bc.type = "button"; bc.className = "btn btn-sm pub-cambiar"; bc.textContent = "Cambiar usuario";
+      bc.addEventListener("click", function(){
+        pedidosLoginModal({ titulo: "Cambiar de usuario", sub: "Escribe el PIN de la persona que va a usar el sistema.", boton: "Cambiar", onOk: function(){ renderPanel(); } });
+      });
+      var bs = document.createElement("button");
+      bs.type = "button"; bs.className = "btn btn-sm pub-salir"; bs.textContent = "Salir";
+      bs.addEventListener("click", function(){ pedidosUsuarioSoltar(false); pedidosSoloConsulta = false; renderPanel(); });
+      bar.appendChild(bc); bar.appendChild(bs);
+    } else {
+      bar.innerHTML = "<span class='pub-ico'>👤</span><span class='pub-txt'>Sin identificar (solo consulta). Para guardar cambios se pedirá tu PIN.</span>";
+      var bi = document.createElement("button");
+      bi.type = "button"; bi.className = "btn btn-sm btn-primary pub-ingresar"; bi.textContent = "Identificarme";
+      bi.addEventListener("click", function(){ pedidosLoginModal({ onOk: function(){ renderPanel(); } }); });
+      bar.appendChild(bi);
+    }
+    return bar;
+  }
+  function pedidosBarraRefrescar(){
+    try{
+      var viejo = document.querySelector(".pedidos-user-bar");
+      if(viejo && viejo.parentNode){ viejo.parentNode.replaceChild(pedidosBarraEl(), viejo); }
+    }catch(e){}
+  }
+  function buildUsuarioGate(){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card pedidos-gate-usuario";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .5rem";
+    h2.textContent = "¿Quién eres?";
+    card.appendChild(h2);
+    var hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Escribe tu PIN personal de 4 dígitos. Cada pedido y cada cambio queda registrado a tu nombre. Si compartes la computadora, usa «Cambiar usuario» al terminar.";
+    card.appendChild(hint);
+    var form = document.createElement("form");
+    form.style.cssText = "max-width:260px;margin-top:1rem;";
+    var input = document.createElement("input");
+    input.type = "password"; input.inputMode = "numeric"; input.pattern = "[0-9]*"; input.maxLength = 6; input.autocomplete = "off";
+    input.className = "pg-pin"; input.placeholder = "PIN";
+    input.style.cssText = "width:100%;box-sizing:border-box;font-size:24px;letter-spacing:8px;text-align:center;padding:10px;border:2px solid #bbb;border-radius:10px;";
+    form.appendChild(input);
+    var err = document.createElement("p");
+    err.className = "lock-error pg-error"; err.hidden = true;
+    form.appendChild(err);
+    var btn = document.createElement("button");
+    btn.type = "submit"; btn.className = "btn btn-primary pg-ok"; btn.style.marginTop = ".6rem"; btn.textContent = "Entrar";
+    form.appendChild(btn);
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var r = pedidosValidarPinConLimite(input.value, false);
+      if(r.error){ err.textContent = r.error; err.hidden = false; input.value = ""; input.focus(); return; }
+      pedidosUsuarioFijar(r.usuario);
+      renderPanel();
+    });
+    card.appendChild(form);
+    var consulta = document.createElement("button");
+    consulta.type = "button"; consulta.className = "btn btn-sm pg-consulta";
+    consulta.style.marginTop = "1rem";
+    consulta.textContent = "Solo consultar (sin identificarme)";
+    consulta.addEventListener("click", function(){ pedidosSoloConsulta = true; renderPanel(); });
+    card.appendChild(consulta);
+    var nota = document.createElement("div");
+    nota.className = "hint"; nota.style.marginTop = ".5rem";
+    nota.textContent = "Para pantallas que solo muestran Despacho o Producción. Si se intenta guardar algo, se pedirá el PIN antes.";
+    card.appendChild(nota);
+    wrap.appendChild(card);
+    setTimeout(function(){ try{ input.focus(); }catch(e){} }, 30);
+    return wrap;
+  }
+
+  // ---------- Historial de movimientos (append-only) ----------
+  function histHoraLima(ms){
+    try{ return new Date(ms).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour12: false }); }catch(e){ return ""; }
+  }
+  function histFechaLima(ms){
+    try{
+      var p = new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Lima" });
+      if(/^\d{4}-\d{2}-\d{2}$/.test(p)) return p;
+    }catch(e){}
+    return todayISO();
+  }
+  function histCorto(v){
+    if(v === undefined || v === null || v === "") return "(vacío)";
+    if(v === true) return "sí";
+    if(v === false) return "no";
+    if(typeof v === "object"){
+      if(histEsEspecial(v)) return "(valor especial)";
+      var s; try{ s = JSON.stringify(v); }catch(e){ s = String(v); }
+      return s.length > 300 ? s.slice(0, 300) + "…" : s;
+    }
+    var t = String(v);
+    return t.length > 300 ? t.slice(0, 300) + "…" : t;
+  }
+  function histEsEspecial(v){
+    return !!(v && typeof v === "object" && (v.__union === true || v.__del === true || typeof v._methodName === "string" || (v._delegate && typeof v._delegate._methodName === "string") ||
+      (typeof v.isEqual === "function" && typeof v.toDate !== "function" && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype)));
+  }
+  function histEsUnion(v){
+    if(!v || typeof v !== "object") return false;
+    if(v.__union === true) return true;
+    var m = typeof v._methodName === "string" ? v._methodName : (v._delegate && typeof v._delegate._methodName === "string" ? v._delegate._methodName : "");
+    return /union|remove|increment|timestamp/i.test(m);
+  }
+  function histValorEn(obj, ruta){
+    var partes = String(ruta).split(".");
+    var cur = obj;
+    for(var i = 0; i < partes.length; i++){
+      if(cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = cur[partes[i]];
+    }
+    return cur;
+  }
+  function histBasePedido(id){
+    var sh = HIST_SHADOW[id];
+    if(sh && Date.now() - sh.en < 8000) return sh.data;
+    var p = (typeof PEDIDOS !== "undefined" && PEDIDOS) ? PEDIDOS.filter(function(x){ return x.id === id; })[0] : null;
+    return p || null;
+  }
+  function histAplicar(base, payload){
+    var copia = {};
+    try{ copia = JSON.parse(JSON.stringify(base || {})); }catch(e){ copia = {}; }
+    Object.keys(payload || {}).forEach(function(k){
+      var v = payload[k];
+      if(histEsEspecial(v)) return;
+      var partes = k.split(".");
+      var cur = copia;
+      for(var i = 0; i < partes.length - 1; i++){
+        if(!cur[partes[i]] || typeof cur[partes[i]] !== "object") cur[partes[i]] = {};
+        cur = cur[partes[i]];
+      }
+      try{ cur[partes[partes.length - 1]] = (v && typeof v === "object") ? JSON.parse(JSON.stringify(v)) : v; }catch(e){}
+    });
+    return copia;
+  }
+  function histItemTxt(it){
+    if(!it) return "";
+    return (it.producto || "") + " ×" + (it.cantidad == null ? "" : it.cantidad) + (it.precio ? " a S/ " + it.precio : "") + (it.fecha ? " (" + it.fecha + ")" : "");
+  }
+  function histDiffItems(a, b){
+    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    var out = [];
+    var n = Math.max(a.length, b.length);
+    for(var i = 0; i < n; i++){
+      var x = a[i], y = b[i];
+      if(!x){ out.push({ campo: "Renglón " + (i + 1) + " agregado", antes: "(no existía)", despues: histItemTxt(y), acc: "modificacion" }); continue; }
+      if(!y){ out.push({ campo: "Renglón " + (i + 1) + " quitado", antes: histItemTxt(x), despues: "(quitado)", acc: "modificacion" }); continue; }
+      var nom = x.producto || ("renglón " + (i + 1));
+      var suf = x.fecha ? " (" + x.fecha + ")" : "";
+      if(num(x.cantidad) !== num(y.cantidad)) out.push({ campo: "Cantidad · " + nom + suf, antes: String(x.cantidad), despues: String(y.cantidad), acc: "cambio_cantidad" });
+      if((x.fecha || "") !== (y.fecha || "")) out.push({ campo: "Fecha de entrega · " + nom, antes: x.fecha || "(vacío)", despues: y.fecha || "(vacío)", acc: "cambio_horario" });
+      if((x.producto || "") !== (y.producto || "")) out.push({ campo: "Producto (renglón " + (i + 1) + ")", antes: x.producto || "(vacío)", despues: y.producto || "(vacío)", acc: "modificacion" });
+      if(num(x.precio) !== num(y.precio)) out.push({ campo: "Precio · " + nom + suf, antes: String(x.precio), despues: String(y.precio), acc: "modificacion" });
+      if((x.obs || "") !== (y.obs || "")) out.push({ campo: "Observación · " + nom, antes: x.obs || "(vacío)", despues: y.obs || "(vacío)", acc: "modificacion" });
+    }
+    return out;
+  }
+  var HIST_IGNORAR = { bitacora: 1, estadoHistorial: 1, ultimoMovimientoPor: 1, ultimoMovimientoEn: 1, ultimoMovimiento: 1, ultimoMovimientoId: 1, comprobante: 1, comprobante2: 1, fotosEn: 1 };
+  var HIST_ETIQUETAS = {
+    hora: "Hora de entrega", notas: "Notas", canal: "Tipo de pedido", origen: "Origen", tipoPago: "Tipo de pago", pagado: "Pagado", deliveryMonto: "Costo de delivery",
+    masivoModo: "Masivo: modalidad", masivoDeliveryRate: "Masivo: tarifa de delivery", cliente: "Cliente", estado: "Estado", repartidor: "Repartidor",
+    entregadoEn: "Entregado/recogido el", entregadoPor: "Entregado/recogido por", anulado: "Anulado", motivoAnulacion: "Motivo de anulación", campana: "Campaña",
+    atendidoPor: "Responsable original", tieneComprobante: "Foto del comprobante", tieneComprobante2: "Foto del comprobante 2"
+  };
+  function histDiffUpdate(base, payload){
+    var cambios = [], acciones = [];
+    function add(c, acc){ cambios.push({ campo: c.campo, antes: c.antes, despues: c.despues }); if(acciones.indexOf(acc) < 0) acciones.push(acc); }
+    Object.keys(payload || {}).forEach(function(k){
+      if(HIST_IGNORAR[k]) return;
+      var nuevo = payload[k];
+      var antes = histValorEn(base, k);
+      if(histEsEspecial(nuevo) && histEsUnion(nuevo)) return;
+      var esDel = histEsEspecial(nuevo);
+      var despues = esDel ? undefined : nuevo;
+      if(JSON.stringify(antes === undefined ? null : antes) === JSON.stringify(despues === undefined ? null : despues)) return;
+      if(k === "items"){ histDiffItems(antes, despues).forEach(function(d){ add(d, d.acc); }); return; }
+      var campo = HIST_ETIQUETAS[k] || k;
+      var c = { campo: campo, antes: histCorto(antes), despues: esDel ? "(quitado)" : histCorto(despues) };
+      var acc = "modificacion";
+      if(k === "hora") acc = "cambio_horario";
+      else if(k === "pagado") acc = despues ? "pago" : "pago_revertido";
+      else if(k === "tipoPago" || k === "tieneComprobante" || k === "tieneComprobante2") acc = "pago";
+      else if(k === "anulado" || k === "motivoAnulacion" || k === "fechaAnulacion" || k.indexOf("entregasAnuladas") === 0 || k === "anuladoPor" || k === "anuladoRol" || k === "anuladoEn" || k === "estadoAntesAnulacion" || k === "pagoAlAnular" || k === "autorizadoPor") acc = "anulacion";
+      else if(k === "estado") acc = (despues === "CANCELADO") ? "anulacion" : (despues === "ENTREGADO" ? "despacho" : "cambio_estado");
+      else if(k === "entregadoEn") acc = despues ? "despacho" : "despacho_revertido";
+      else if(k === "entregadoPor" || k === "repartidor" || k === "repartidorAsignadoEn") acc = "despacho";
+      else if(k.indexOf("entregasPorFecha") === 0) acc = (despues === undefined || despues === null) ? "despacho_revertido" : "despacho";
+      else if(k.indexOf("produccionEnviada") === 0) acc = "cambio_estado";
+      else if(k === "horaListoEn" || k === "horaSalidaEn" || k.indexOf("tiempo") === 0) acc = "cambio_estado";
+      else if(k === "atendidoPor" || k === "creadoPor" || k === "creadoPorId" || k === "creadoPorRol") acc = "cambio_responsable";
+      else if(k === "campana" || k === "origen") acc = "clasificacion";
+      if(k.indexOf("entregasPorFecha.") === 0){ c.campo = "Entrega del " + k.split(".")[1]; }
+      else if(k.indexOf("entregasAnuladas.") === 0){ c.campo = "Entrega anulada " + k.split(".")[1]; }
+      else if(k.indexOf("produccionEnviada.") === 0){ c.campo = "Enviado a producción " + k.split(".").slice(1).join(" · "); }
+      if(k.indexOf("entregasPorFecha.") === 0 || k.indexOf("entregasAnuladas.") === 0){
+        c.antes = histCorto(antes && antes.por ? (antes.por + " · " + fmtFechaHoraMillis(antes.en)) : antes);
+        c.despues = esDel || despues === null ? "(quitado)" : histCorto(despues && despues.por ? (despues.por + " · " + fmtFechaHoraMillis(despues.en)) : despues);
+      }
+      if(k.indexOf("produccionEnviada.") === 0 && typeof despues === "number"){ c.despues = fmtFechaHoraMillis(despues); }
+      if(k === "entregadoEn" && typeof despues === "number"){ c.despues = fmtFechaHoraMillis(despues); }
+      add(c, acc);
+    });
+    return { cambios: cambios, acciones: acciones };
+  }
+  var HIST_GATED = { modificacion: 1, cambio_cantidad: 1, cambio_horario: 1, pago_revertido: 1 };
+  var HIST_ACC_TXT = {
+    creacion: "Creó el pedido", modificacion: "Modificó el pedido", cambio_horario: "Cambió fecha u hora", cambio_cantidad: "Cambió cantidades",
+    pago: "Registró pago", pago_revertido: "Quitó el pago", anulacion: "Anuló", despacho: "Despachó / entregó", despacho_revertido: "Quitó la entrega",
+    cambio_estado: "Cambió el estado", clasificacion: "Cambió campaña u origen", cambio_responsable: "Intento de cambiar responsable", inicio_sesion: "Inició sesión", cambio_usuario: "Cambió de usuario",
+    salida: "Salió", sesion_cerrada: "Sesión cerrada", pin_incorrecto: "PIN incorrecto", pin_admin_incorrecto: "PIN de administración incorrecto",
+    usuario_creado: "Creó un usuario", usuario_editado: "Editó un usuario", usuario_desactivado: "Desactivó un usuario", usuario_reactivado: "Reactivó un usuario",
+    pin_restablecido: "Restableció un PIN", config_pin_mozos: "Cambió «aceptar PIN antiguos»", escritura_fallida: "Escritura que falló", autorizacion_denegada: "Autorización denegada", autorizacion_pedido_pagado: "Autorizó modificar un pedido pagado"
+  };
+  function histAutorizacionVigente(id){
+    var a = HIST_AUTH[id];
+    return (a && Date.now() - a.en < 30 * 60 * 1000) ? a : null;
+  }
+  function histEscribir(doc){
+    if(!db) return;
+    var pend = histPendientesLeer();
+    function guardarPendiente(d){
+      pend = histPendientesLeer(); pend.push(d); if(pend.length > 300) pend = pend.slice(-300);
+      try{ localStorage.setItem(HIST_PENDIENTES_KEY, JSON.stringify(pend)); }catch(e){}
+    }
+    try{
+      db.collection("pedidosHistorial").add(doc).catch(function(e){
+        guardarPendiente(doc);
+        if(!histErrorAvisado){ histErrorAvisado = true; try{ showToast("Aviso: no se pudo guardar el registro de movimientos (revisa la conexión o las reglas de Firestore). Se reintentará.", 7000); }catch(x){} }
+        try{ console.warn("pedidosHistorial: no se pudo guardar el movimiento.", e); }catch(x){}
+      });
+    }catch(e){ guardarPendiente(doc); }
+    if(pend.length){ setTimeout(histReintentar, 4000); }
+  }
+  function histPendientesLeer(){
+    try{ var s = localStorage.getItem(HIST_PENDIENTES_KEY); var a = s ? JSON.parse(s) : []; return Array.isArray(a) ? a : []; }catch(e){ return []; }
+  }
+  function histReintentar(){
+    var pend = histPendientesLeer();
+    if(!pend.length || !db) return;
+    try{ localStorage.removeItem(HIST_PENDIENTES_KEY); }catch(e){}
+    pend.forEach(function(d){
+      try{
+        db.collection("pedidosHistorial").add(d).catch(function(){
+          var otra = histPendientesLeer(); otra.push(d);
+          try{ localStorage.setItem(HIST_PENDIENTES_KEY, JSON.stringify(otra.slice(-300))); }catch(e){}
+        });
+      }catch(e){}
+    });
+  }
+  function histSesion(accion, extra){
+    extra = extra || {};
+    var u = extra.por || pedidosUsuarioSesion || { nombre: "(sin identificar)", id: "", rol: "" };
+    var ahora = Date.now();
+    histEscribir({
+      ambito: "sesion", acciones: [accion], accionPrincipal: accion, pedidoId: "", numero: "", detalle: extra.detalle || "",
+      por: u.nombre, porId: u.id || "", rol: u.rol || "", en: ahora, fecha: histFechaLima(ahora), hora: histHoraLima(ahora), sesionId: pedidosSesionId, cambios: []
+    });
+  }
+  function histUsuarioEvento(accion, objetivo, detalle, admin, ambito){
+    var ahora = Date.now();
+    var u = pedidosUsuarioActual();
+    histEscribir({
+      ambito: ambito || "usuarios", acciones: [accion], accionPrincipal: accion, pedidoId: "", numero: ambito === "pedido" ? (objetivo || "") : "", detalle: detalle || "", objetivo: objetivo || "",
+      por: u ? u.nombre : (admin ? admin.nombre : "(sin identificar)"), porId: u ? u.id : (admin ? admin.id : ""), rol: u ? u.rol : (admin ? admin.rol : ""), autorizadoPor: admin ? admin.nombre : "",
+      en: ahora, fecha: histFechaLima(ahora), hora: histHoraLima(ahora), sesionId: pedidosSesionId, cambios: []
+    });
+  }
+  function histDocPedido(id, numero, cliente, user, acciones, cambios, extra){
+    var ahora = Date.now();
+    var d = {
+      ambito: "pedido", pedidoId: id || "", numero: numero || "", cliente: cliente || "",
+      acciones: acciones, accionPrincipal: acciones[0] || "modificacion", cambios: cambios || [],
+      por: user.nombre, porId: user.id || "", rol: user.rol || "", en: ahora, fecha: histFechaLima(ahora), hora: histHoraLima(ahora), sesionId: pedidosSesionId
+    };
+    if(extra) Object.keys(extra).forEach(function(k){ if(extra[k] !== undefined && extra[k] !== "") d[k] = extra[k]; });
+    return d;
+  }
+  function histNombreCliente(p){
+    return tituloCase((p && p.cliente && p.cliente.nombre) || "");
+  }
+  // ---- Envoltura del acceso a la colección "pedidos": registra y protege, nunca bloquea al sistema ----
+  var PROTEGIDOS_PEDIDO = ["atendidoPor", "creadoPor", "creadoPorId", "creadoPorRol", "createdAt", "numero"];
+  function histEjecutarEscritura(ref, orig, tipo, payload, opts){
+    var id = ref && ref.id;
+    function correr(user, baseForzada){
+      var base = baseForzada || histBasePedido(id);
+      var existe = !!base;
+      var esCreacion = (tipo === "set" && !existe);
+      var copia = {};
+      Object.keys(payload || {}).forEach(function(k){ copia[k] = payload[k]; });
+      var bloqueados = [];
+      if(existe){
+        PROTEGIDOS_PEDIDO.forEach(function(k){
+          if(Object.prototype.hasOwnProperty.call(copia, k)){
+            var antes = base[k];
+            if(antes !== undefined && antes !== null && antes !== "" && JSON.stringify(antes) !== JSON.stringify(copia[k])){
+              bloqueados.push({ campo: HIST_ETIQUETAS[k] || k, antes: histCorto(antes), despues: histCorto(copia[k]) });
+              delete copia[k];
+            }
+          }
+        });
+      }
+      var d = esCreacion ? { cambios: [], acciones: [] } : histDiffUpdate(base || {}, copia);
+      var acciones = d.acciones.slice();
+      var gatedAcc = acciones.filter(function(a){ return HIST_GATED[a]; });
+      var pagadoAntes = !!(base && base.pagado);
+      var necesitaAuth = existe && pagadoAntes && gatedAcc.length && !copia.autorizadoPor && !histAutorizacionVigente(id);
+      function seguir(autorizador){
+        var aut = histAutorizacionVigente(id);
+        var payloadFinal = copia;
+        if(tipo === "update" && (acciones.length || bloqueados.length)){
+          payloadFinal = Object.assign({}, copia);
+          payloadFinal.ultimoMovimientoPor = user.nombre;
+          payloadFinal.ultimoMovimientoId = user.id || "";
+          payloadFinal.ultimoMovimientoEn = Date.now();
+          payloadFinal.ultimoMovimiento = acciones[0] || "modificacion";
+        }
+        var res;
+        try{ res = opts && opts.args2 ? orig.apply(ref, [payloadFinal].concat(opts.args2)) : orig.call(ref, payloadFinal); }
+        catch(e){ return Promise.reject(e); }
+        var extra = {};
+        var autorizo = autorizador ? autorizador.nombre : (copia.autorizadoPor || (pagadoAntes && aut ? aut.por : ""));
+        if(autorizo) extra.autorizadoPor = autorizo;
+        if(copia.motivoAnulacion) extra.motivo = copia.motivoAnulacion;
+        if(esCreacion){
+          var b = payloadFinal;
+          var tot = 0; try{ tot = (b.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(b.deliveryMonto); }catch(e){}
+          var camb = [
+            { campo: "Pedido", antes: "(no existía)", despues: (b.numero || "") + " · " + tituloCase((b.cliente && b.cliente.nombre) || "") },
+            { campo: "Tipo", antes: "", despues: (b.canal || "") + (b.masivoModo ? " · " + b.masivoModo : "") },
+            { campo: "Productos", antes: "", despues: (b.items || []).map(histItemTxt).join(" | ") },
+            { campo: "Total", antes: "", despues: "S/ " + fmt(tot) },
+            { campo: "Pago", antes: "", despues: (b.pagado ? "Pagado" : "Sin pagar") + (b.tipoPago ? " · " + b.tipoPago : "") },
+            { campo: "Hora de entrega", antes: "", despues: b.hora || "(sin hora)" }
+          ];
+          histEscribir(histDocPedido(id, b.numero, tituloCase((b.cliente && b.cliente.nombre) || ""), user, ["creacion"], camb, extra));
+          HIST_SHADOW[id] = { en: Date.now(), data: histAplicar({}, b) };
+        } else {
+          var bn = (base && base.numero) || "", bc = histNombreCliente(base);
+          if(acciones.length){ histEscribir(histDocPedido(id, bn, bc, user, acciones, d.cambios, extra)); }
+          if(bloqueados.length){ histEscribir(histDocPedido(id, bn, bc, user, ["cambio_responsable"], bloqueados, { detalle: "Se ignoró el intento: el responsable original no se cambia." })); }
+          if(base) HIST_SHADOW[id] = { en: Date.now(), data: histAplicar(base, copia) };
+        }
+        if(res && typeof res.then === "function"){
+          res.then(null, function(err){
+            histSesion("escritura_fallida", { detalle: "Pedido " + ((base && base.numero) || id) + ": la escritura no se guardó", por: user });
+            delete HIST_SHADOW[id];
+          });
+        }
+        return res;
+      }
+      if(necesitaAuth){
+        return new Promise(function(resolve, reject){
+          pedirAutorizacionAdmin({
+            titulo: "Pedido PAGADO: autorización de administración",
+            sub: "El pedido " + (base.numero || "") + " ya está pagado. Para modificarlo hace falta el PIN de administración. Quedará registrado quién lo pidió y quién lo autorizó.",
+            boton: "Autorizar y guardar"
+          }, function(adm){
+            HIST_AUTH[id] = { por: adm.nombre, en: Date.now() };
+            histUsuarioEvento("autorizacion_pedido_pagado", base.numero || id, "Autorizó modificar el pedido pagado " + (base.numero || id) + ", pedido por " + user.nombre, adm, "pedido");
+            try{ resolve(seguir(adm)); }catch(e){ reject(e); }
+          }, function(){
+            histEscribir(histDocPedido(id, base.numero, histNombreCliente(base), user, ["autorizacion_denegada"], d.cambios, { detalle: "No se autorizó el cambio en un pedido pagado." }));
+            try{ showToast("No se guardó: modificar un pedido pagado necesita autorización de administración.", 5000); }catch(e){}
+            reject(new Error("autorizacion-denegada"));
+          });
+        });
+      }
+      return seguir(null);
+    }
+    function conBase(user){
+      // Si el pedido no está en memoria (uno viejo), se lee una vez para comparar antes/después.
+      if(tipo === "update" && !histBasePedido(id) && typeof ref.get === "function"){
+        return ref.get().then(function(snap){
+          var b = (snap && snap.exists) ? Object.assign({ id: id }, snap.data()) : null;
+          return correr(user, b);
+        }, function(){ return correr(user, null); });
+      }
+      return correr(user, null);
+    }
+    var u = pedidosUsuarioActual();
+    if(u){ try{ return conBase(u); }catch(e){ return Promise.reject(e); } }
+    return pedidosConUsuario().then(conBase);
+  }
+  function envolverDocPedido(ref){
+    if(!ref || ref.__histEnv) return ref;
+    var oUpdate = ref.update, oSet = ref.set;
+    if(typeof oUpdate === "function"){
+      ref.update = function(){
+        var payload = arguments[0];
+        if(typeof payload === "string"){ var o = {}; o[payload] = arguments[1]; payload = o; }
+        if(!payload || typeof payload !== "object") return oUpdate.apply(ref, arguments);
+        return histEjecutarEscritura(ref, oUpdate, "update", payload, null);
+      };
+    }
+    if(typeof oSet === "function"){
+      ref.set = function(data, options){
+        if(!data || typeof data !== "object") return oSet.apply(ref, arguments);
+        return histEjecutarEscritura(ref, oSet, "set", data, options ? { args2: [options] } : null);
+      };
+    }
+    ref.__histEnv = true;
+    return ref;
+  }
+  function envolverColPedidos(col){
+    if(!col || col.__histEnv) return col;
+    var oAdd = col.add, oDoc = col.doc;
+    if(typeof oAdd === "function"){
+      col.add = function(data){
+        if(!data || typeof data !== "object") return oAdd.apply(col, arguments);
+        function correr(user){
+          var res;
+          try{ res = oAdd.call(col, data); }catch(e){ return Promise.reject(e); }
+          function registrar(ref){
+            var tot = 0; try{ tot = (data.items || []).reduce(function(s, it){ return s + num(it.cantidad) * num(it.precio); }, 0) + num(data.deliveryMonto); }catch(e){}
+            var camb = [
+              { campo: "Pedido", antes: "(no existía)", despues: (data.numero || "") + " · " + tituloCase((data.cliente && data.cliente.nombre) || "") },
+              { campo: "Tipo", antes: "", despues: (data.canal || "") + (data.masivoModo ? " · " + data.masivoModo : "") },
+              { campo: "Productos", antes: "", despues: (data.items || []).map(histItemTxt).join(" | ") },
+              { campo: "Total", antes: "", despues: "S/ " + fmt(tot) },
+              { campo: "Pago", antes: "", despues: (data.pagado ? "Pagado" : "Sin pagar") + (data.tipoPago ? " · " + data.tipoPago : "") },
+              { campo: "Hora de entrega", antes: "", despues: data.hora || "(sin hora)" }
+            ];
+            histEscribir(histDocPedido(ref && ref.id, data.numero, tituloCase((data.cliente && data.cliente.nombre) || ""), user, ["creacion"], camb, null));
+          }
+          if(res && typeof res.then === "function"){
+            res.then(function(ref){ registrar(ref); }, function(){ histSesion("escritura_fallida", { detalle: "No se pudo crear el pedido " + (data.numero || "") }); });
+          }
+          return res;
+        }
+        var u = pedidosUsuarioActual();
+        if(u) return correr(u);
+        return pedidosConUsuario().then(correr);
+      };
+    }
+    if(typeof oDoc === "function"){
+      col.doc = function(){ return envolverDocPedido(oDoc.apply(col, arguments)); };
+    }
+    col.__histEnv = true;
+    return col;
+  }
+  function instalarHistorialPedidos(){
+    try{
+      if(!db || db.__histInstalado) return false;
+      var oCol = db.collection;
+      db.collection = function(name){
+        var c = oCol.apply(db, arguments);
+        return name === "pedidos" ? envolverColPedidos(c) : c;
+      };
+      db.__histInstalado = true;
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ---------- Lectura de usuarios (config/usuariosPedidos) ----------
+  function attachUsuariosPedidosSync(){
+    if(!db) return;
+    if(usuariosPedidosRetryTimer){ clearTimeout(usuariosPedidosRetryTimer); usuariosPedidosRetryTimer = null; }
+    if(usuariosPedidosUnsub){ try{ usuariosPedidosUnsub(); }catch(e){} usuariosPedidosUnsub = null; }
+    usuariosPedidosUnsub = db.collection("config").doc("usuariosPedidos").onSnapshot(function(snap){
+      USUARIOS_PEDIDOS_ERROR = false;
+      var d = snap.exists ? (snap.data() || {}) : {};
+      USUARIOS_PEDIDOS = d.usuarios || {};
+      USUARIOS_PEDIDOS_CFG = { aceptarPinMozos: d.aceptarPinMozos !== false };
+      pedidosUsuarioActual();   // si la persona fue desactivada, suelta su sesión
+      if(currentTab === "pedidos" && (pedidosView === "usuarios")) renderPanel();
+      else pedidosBarraRefrescar();
+    }, function(err){
+      USUARIOS_PEDIDOS_ERROR = true;
+      if(USUARIOS_PEDIDOS === null) USUARIOS_PEDIDOS = {};
+      try{ console.error("Usuarios de Pedidos -- no se pudo leer 'config/usuariosPedidos':", err); }catch(e){}
+      if(!usuariosPedidosRetryTimer){ usuariosPedidosRetryTimer = setTimeout(function(){ usuariosPedidosRetryTimer = null; attachUsuariosPedidosSync(); }, 8000); }
+    });
+  }
+  // Escribe SOLO los campos que cambian (rutas "usuarios.<id>.<campo>"), así dos administradoras
+  // trabajando a la vez nunca se pisan la lista. Si el documento todavía no existe, se crea.
+  function usuarioEscribir(id, datos, extraRaiz){
+    var ref = db.collection("config").doc("usuariosPedidos");
+    var upd = { actualizadoEn: Date.now() };
+    if(id) Object.keys(datos).forEach(function(k){ upd["usuarios." + id + "." + k] = datos[k]; });
+    if(extraRaiz) Object.keys(extraRaiz).forEach(function(k){ upd[k] = extraRaiz[k]; });
+    return ref.update(upd).catch(function(e){
+      var falta = e && (e.code === "not-found" || /not-found|No document/i.test(String(e.message || "")));
+      if(!falta) throw e;
+      var doc = { usuarios: {}, actualizadoEn: Date.now() };
+      if(id) doc.usuarios[id] = datos;
+      if(extraRaiz) Object.keys(extraRaiz).forEach(function(k){ doc[k] = extraRaiz[k]; });
+      return ref.set(doc, { merge: true });
+    });
+  }
+  function usuarioListaOrdenada(){
+    var us = USUARIOS_PEDIDOS || {};
+    return Object.keys(us).map(function(id){ var u = us[id]; u.__id = id; return u; }).sort(function(a, b){
+      if((a.activo === false) !== (b.activo === false)) return a.activo === false ? 1 : -1;
+      return String(a.nombre || "").localeCompare(String(b.nombre || ""));
+    });
+  }
+  function usuarioIdNuevo(nombre){
+    var base = "u_" + usuarioNormNombre(nombre).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    var id = base || "u_usuario";
+    var us = USUARIOS_PEDIDOS || {};
+    var n = 2;
+    while(us[id]){ id = base + "_" + n; n++; }
+    return id;
+  }
+  function usuarioNombreEnUso(nombre, exceptoId){
+    var k = usuarioNormNombre(nombre);
+    var us = USUARIOS_PEDIDOS || {};
+    return Object.keys(us).some(function(id){ return id !== exceptoId && us[id] && usuarioNormNombre(us[id].nombre) === k; });
+  }
+  // Crea o actualiza (con PIN nuevo) un usuario. Devuelve Promise<{id,nombre,pin}>.
+  function usuarioCrear(nombre, rol, pinElegido, admin, semilla){
+    nombre = tituloCase(String(nombre || "").replace(/\s+/g, " ").trim());
+    if(!nombre) return Promise.reject(new Error("Escribe el nombre."));
+    if(usuarioNombreEnUso(nombre)) return Promise.reject(new Error("Ya existe un usuario llamado " + nombre + "."));
+    var pin = String(pinElegido || "").trim();
+    if(semilla){
+      pin = "";
+    } else if(pin){
+      if(!/^\d{4}$/.test(pin)) return Promise.reject(new Error("El PIN debe tener 4 números."));
+      if(usuarioPinEnUso(pin)) return Promise.reject(new Error("Ese PIN ya lo usa otra persona. Elige otro o deja que el sistema genere uno."));
+    } else { pin = usuarioGenerarPin(); if(!pin) return Promise.reject(new Error("No se pudo generar un PIN libre.")); }
+    var id = usuarioIdNuevo(nombre);
+    var sal = semilla ? semilla.salt : usuarioSalAleatoria();
+    var datos = { nombre: nombre, rol: rol === "administradora" ? "administradora" : "trabajador", activo: true, salt: sal, pinHash: semilla ? semilla.pinHash : usuarioHashPin(sal, pin), creadoPor: admin.nombre, creadoEn: Date.now(), pinCambiadoEn: Date.now() };
+    return usuarioEscribir(id, datos).then(function(){
+      if(USUARIOS_PEDIDOS) USUARIOS_PEDIDOS[id] = datos;
+      histUsuarioEvento("usuario_creado", nombre, "Rol: " + datos.rol, admin);
+      return { id: id, nombre: nombre, pin: pin };
+    });
+  }
+  function usuarioRestablecerPin(id, pinElegido, admin){
+    var u = (USUARIOS_PEDIDOS || {})[id];
+    if(!u) return Promise.reject(new Error("No se encontró el usuario."));
+    var pin = String(pinElegido || "").trim();
+    if(pin){
+      if(!/^\d{4}$/.test(pin)) return Promise.reject(new Error("El PIN debe tener 4 números."));
+      if(usuarioPinEnUso(pin, id)) return Promise.reject(new Error("Ese PIN ya lo usa otra persona."));
+    } else { pin = usuarioGenerarPin(); if(!pin) return Promise.reject(new Error("No se pudo generar un PIN libre.")); }
+    var sal = usuarioSalAleatoria();
+    var cambio = { salt: sal, pinHash: usuarioHashPin(sal, pin), pinCambiadoEn: Date.now(), pinCambiadoPor: admin.nombre };
+    return usuarioEscribir(id, cambio).then(function(){
+      Object.keys(cambio).forEach(function(k){ u[k] = cambio[k]; });
+      histUsuarioEvento("pin_restablecido", u.nombre, "", admin);
+      return { id: id, nombre: u.nombre, pin: pin };
+    });
+  }
+  function usuarioCambiarActivo(id, activo, admin){
+    var u = (USUARIOS_PEDIDOS || {})[id];
+    if(!u) return Promise.reject(new Error("No se encontró el usuario."));
+    return usuarioEscribir(id, { activo: !!activo, activoCambiadoEn: Date.now(), activoCambiadoPor: admin.nombre }).then(function(){
+      u.activo = !!activo;
+      histUsuarioEvento(activo ? "usuario_reactivado" : "usuario_desactivado", u.nombre, "", admin);
+    });
+  }
+
+  // ---------- Pantalla Administración -> Usuarios y PIN ----------
+  var USUARIOS_INICIALES = ["Eva", "Xiomara", "Paola", "July", "Fernando"];
+  // PIN iniciales ya ASIGNADOS (los entregó Claude a Jessica por el chat). Aquí solo viaja el
+  // hash con sal de cada uno, nunca el PIN. Al tocar «Crear usuarios iniciales» se guardan tal cual.
+  // Si alguien necesita otro PIN: «Restablecer PIN».
+  var USUARIOS_INICIALES_SEMILLA = {"Eva": {"salt": "6d8d8662ee644bf8b6fbfc3e", "pinHash": "94abb95f0efaaac6c306d83806d45c34d8b6696a518fb07f5891f444cc9447bd"}, "Xiomara": {"salt": "bb25963950db3b24e64b64fd", "pinHash": "55301650ad6dda65fbb1db6759704972805da72a087a47b9a21d9a3dac980e16"}, "Paola": {"salt": "81db59aa6c6c79ba575eb17f", "pinHash": "d4407d1bc0505bbc7aa0ff688cadd73600e3b922168a1b198b1d12d5175a4bf6"}, "July": {"salt": "72343e4bcafca96a36794b1d", "pinHash": "2ae66067c5e309ebe8de457e4fa2d8ffe97682d22693e9f90d228db12769587e"}, "Fernando": {"salt": "f2c7a56851f4fba16e170f0e", "pinHash": "00e2bbb2650815d0c43be2c4cbbd2284e0a6d6f28e0b8a21d06954a77fd1c174"}};
+  var admUsuariosHasta = 0;                 // hasta cuándo está "abierta" la pantalla (10 min tras el PIN admin)
+  var admUsuariosAdmin = null;              // quién la abrió
+  var admUsuariosResultado = null;          // [{nombre,pin}] mostrados UNA sola vez
+  function admUsuariosAbierta(){ return admUsuariosAdmin && Date.now() < admUsuariosHasta; }
+  function buildUsuariosAdminView(){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .4rem";
+    h2.textContent = "Usuarios y PIN";
+    card.appendChild(pedidosSecHead("usuarios", h2));
+    var hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Cada persona tiene su usuario y PIN de 4 dígitos. Desde aquí se crean, se desactivan y se restablece el PIN. Los PIN no se guardan en claro: nadie, ni administración, puede verlos después de creados.";
+    card.appendChild(hint);
+    if(!admUsuariosAbierta()){
+      var lock = document.createElement("div");
+      lock.className = "empty-state";
+      lock.innerHTML = "Esta pantalla es solo para administración.";
+      card.appendChild(lock);
+      var bo = document.createElement("button");
+      bo.type = "button"; bo.className = "btn btn-primary adm-abrir"; bo.textContent = "Entrar con PIN de administración";
+      bo.addEventListener("click", function(){
+        pedirAutorizacionAdmin({ titulo: "Administración de usuarios", sub: "Escribe el PIN de administración para abrir esta pantalla.", boton: "Abrir" }, function(adm){
+          admUsuariosAdmin = adm; admUsuariosHasta = Date.now() + 10 * 60 * 1000; renderPanel();
+        });
+      });
+      card.appendChild(bo);
+      wrap.appendChild(card);
+      return wrap;
+    }
+    var adm = admUsuariosAdmin;
+    var info = document.createElement("div");
+    info.className = "hint";
+    info.textContent = "Abierto por " + adm.nombre + ". Se cierra solo a los 10 minutos; cada cambio vuelve a pedir el PIN de administración.";
+    card.appendChild(info);
+    if(USUARIOS_PEDIDOS_ERROR){
+      var ee = document.createElement("div"); ee.className = "empty-state"; ee.textContent = "No se pudo leer la lista de usuarios. Revisa la conexión y las reglas de Firestore."; card.appendChild(ee);
+    }
+    // Resultado de PIN (solo una vez)
+    if(admUsuariosResultado && admUsuariosResultado.length){
+      var rb = document.createElement("div");
+      rb.className = "adm-pin-resultado";
+      rb.style.cssText = "border:2px solid var(--caramelo,#c2660c);background:#fff7e6;border-radius:12px;padding:12px;margin:.8rem 0;";
+      var rt = "<div style='font-weight:700;margin-bottom:6px;'>PIN nuevos — anótalos y entrégalos ahora. No se vuelven a mostrar.</div><table class='data-table'><thead><tr><th>Persona</th><th>PIN</th></tr></thead><tbody>";
+      admUsuariosResultado.forEach(function(r){ rt += "<tr><td>" + esc(r.nombre) + "</td><td class='adm-pin-valor' style='font-size:1.3rem;font-weight:800;letter-spacing:4px;'>" + (r.pin ? esc(r.pin) : "<span style='font-size:.85rem;letter-spacing:0;font-weight:600;'>asignado (te lo di por el chat)</span>") + "</td></tr>"; });
+      rb.innerHTML = rt + "</tbody></table>";
+      var rbtn = document.createElement("button");
+      rbtn.type = "button"; rbtn.className = "btn btn-sm adm-pin-ocultar"; rbtn.style.marginTop = ".6rem";
+      rbtn.textContent = "Ya los anoté — ocultar";
+      rbtn.addEventListener("click", function(){ admUsuariosResultado = null; renderPanel(); });
+      rb.appendChild(rbtn);
+      card.appendChild(rb);
+    }
+    // Lista
+    var lista = usuarioListaOrdenada();
+    var t = document.createElement("div"); t.className = "camp-sub-title"; t.textContent = "Usuarios (" + lista.length + ")"; card.appendChild(t);
+    if(!lista.length){
+      var vacio = document.createElement("div"); vacio.className = "hint";
+      vacio.textContent = "Todavía no hay usuarios. Usa «Crear usuarios iniciales» para tener a Eva, Xiomara, Paola, July y Fernando con su PIN.";
+      card.appendChild(vacio);
+    } else {
+      var tw = document.createElement("div"); tw.className = "table-wrap";
+      var th = "<table class='data-table adm-usuarios-tabla'><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>PIN cambiado</th><th>Acciones</th></tr></thead><tbody>";
+      lista.forEach(function(u){
+        th += "<tr data-uid='" + esc(u.__id) + "' class='" + (u.activo === false ? "camp-fila-anulado" : "") + "'><td><strong>" + esc(u.nombre) + "</strong></td><td>" +
+          (u.rol === "administradora" ? "Administración" : "Personal") + "</td><td>" + (u.activo === false ? "Desactivado" : "Activo") + "</td><td>" +
+          (u.pinCambiadoEn ? esc(fmtFechaHoraMillis(u.pinCambiadoEn)) : "—") + "</td><td>" +
+          "<button type='button' class='btn btn-sm adm-reset' data-uid='" + esc(u.__id) + "'>Restablecer PIN</button> " +
+          "<button type='button' class='btn btn-sm adm-toggle' data-uid='" + esc(u.__id) + "'>" + (u.activo === false ? "Reactivar" : "Desactivar") + "</button></td></tr>";
+      });
+      tw.innerHTML = th + "</tbody></table>";
+      card.appendChild(tw);
+    }
+    // Crear
+    var t2 = document.createElement("div"); t2.className = "camp-sub-title"; t2.textContent = "Crear usuario"; card.appendChild(t2);
+    var form = document.createElement("div");
+    form.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0 .8rem;";
+    form.innerHTML = "<div class='field' style='margin:0'><label>Nombre</label><input type='text' class='adm-nombre' placeholder='Ej.: Eva' maxlength='40'></div>" +
+      "<div class='field' style='margin:0'><label>Rol</label><select class='adm-rol'><option value='trabajador'>Personal</option><option value='administradora'>Administración</option></select></div>" +
+      "<div class='field' style='margin:0'><label>PIN (4 números, o vacío para generar)</label><input type='password' inputmode='numeric' maxlength='4' class='adm-pin' placeholder='Automático' autocomplete='off'></div>";
+    var bcrear = document.createElement("button");
+    bcrear.type = "button"; bcrear.className = "btn btn-primary adm-crear"; bcrear.textContent = "Crear usuario";
+    form.appendChild(bcrear);
+    card.appendChild(form);
+    var faltan = USUARIOS_INICIALES.filter(function(n){ return !usuarioNombreEnUso(n); });
+    var bini = document.createElement("button");
+    bini.type = "button"; bini.className = "btn adm-crear-iniciales";
+    bini.textContent = faltan.length ? ("Crear usuarios iniciales (" + faltan.join(", ") + ")") : "Los usuarios iniciales ya existen";
+    bini.disabled = !faltan.length;
+    card.appendChild(bini);
+    // Config PIN antiguos
+    var t3 = document.createElement("div"); t3.className = "camp-sub-title"; t3.style.marginTop = "1rem"; t3.textContent = "PIN antiguos (Mozos)"; card.appendChild(t3);
+    var h3 = document.createElement("div"); h3.className = "hint";
+    h3.textContent = "Mientras todos reciben su PIN nuevo, los PIN de Mozos siguen funcionando en Pedidos (quedan registrados con su nombre). Cuando todos tengan el suyo, apágalos aquí.";
+    card.appendChild(h3);
+    var bm = document.createElement("button");
+    bm.type = "button"; bm.className = "btn btn-sm adm-toggle-mozos";
+    bm.textContent = USUARIOS_PEDIDOS_CFG.aceptarPinMozos !== false ? "Dejar de aceptar los PIN antiguos de Mozos" : "Volver a aceptar los PIN antiguos de Mozos";
+    card.appendChild(bm);
+    var t4 = document.createElement("div"); t4.className = "camp-sub-title"; t4.style.marginTop = "1rem"; t4.textContent = "Administración (PIN administrativo)"; card.appendChild(t4);
+    var admNombres = ADMIN_AUTH && ADMIN_AUTH.pines ? Object.keys(ADMIN_AUTH.pines).map(function(k){ return ADMIN_AUTH.pines[k]; }) : [];
+    var h4 = document.createElement("div"); h4.className = "hint";
+    h4.textContent = admNombres.length ? ("Con PIN de administración: " + admNombres.join(", ") + ". Se gestionan en Lista de Precios → Autorizados.") : "Todavía no hay PIN de administración configurado (se crea en Lista de Precios).";
+    card.appendChild(h4);
+    wrap.appendChild(card);
+
+    function conAdmin(titulo, fn){
+      pedirAutorizacionAdmin({ titulo: titulo, sub: "Confirma con el PIN de administración." }, function(a){
+        admUsuariosAdmin = a; admUsuariosHasta = Date.now() + 10 * 60 * 1000; fn(a);
+      });
+    }
+    bcrear.addEventListener("click", function(){
+      var nombre = card.querySelector(".adm-nombre").value;
+      var rol = card.querySelector(".adm-rol").value;
+      var pin = card.querySelector(".adm-pin").value;
+      if(!String(nombre).trim()){ showToast("Escribe el nombre de la persona."); return; }
+      conAdmin("Crear usuario", function(a){
+        usuarioCrear(nombre, rol, pin, a).then(function(r){
+          admUsuariosResultado = [{ nombre: r.nombre, pin: r.pin }]; showToast("Usuario creado: " + r.nombre + "."); renderPanel();
+        }).catch(function(e){ showToast(e && e.message ? e.message : "No se pudo crear el usuario.", 5000); });
+      });
+    });
+    bini.addEventListener("click", function(){
+      conAdmin("Crear usuarios iniciales", function(a){
+        var res = [];
+        faltan.reduce(function(p, n){
+          return p.then(function(){ return usuarioCrear(n, "trabajador", "", a, USUARIOS_INICIALES_SEMILLA[n] || null).then(function(r){ res.push({ nombre: r.nombre, pin: r.pin }); }); });
+        }, Promise.resolve()).then(function(){
+          admUsuariosResultado = res; showToast("Usuarios creados: " + res.length + "."); renderPanel();
+        }).catch(function(e){
+          if(res.length) admUsuariosResultado = res;
+          showToast((e && e.message ? e.message : "No se pudo crear.") + (res.length ? " (Se crearon " + res.length + ")" : ""), 5000); renderPanel();
+        });
+      });
+    });
+    card.querySelectorAll(".adm-reset").forEach(function(b){
+      b.addEventListener("click", function(){
+        var uid = b.getAttribute("data-uid");
+        var u = (USUARIOS_PEDIDOS || {})[uid];
+        if(!u) return;
+        if(!confirm("¿Restablecer el PIN de " + u.nombre + "? El PIN anterior dejará de funcionar y se generará uno nuevo.")) return;
+        conAdmin("Restablecer PIN de " + u.nombre, function(a){
+          usuarioRestablecerPin(uid, "", a).then(function(r){ admUsuariosResultado = [{ nombre: r.nombre, pin: r.pin }]; showToast("PIN restablecido."); renderPanel(); })
+            .catch(function(e){ showToast(e && e.message ? e.message : "No se pudo restablecer.", 5000); });
+        });
+      });
+    });
+    card.querySelectorAll(".adm-toggle").forEach(function(b){
+      b.addEventListener("click", function(){
+        var uid = b.getAttribute("data-uid");
+        var u = (USUARIOS_PEDIDOS || {})[uid];
+        if(!u) return;
+        var nuevo = u.activo === false;
+        if(!nuevo && !confirm("¿Desactivar a " + u.nombre + "? No podrá entrar a Pedidos. Su historial se conserva.")) return;
+        conAdmin((nuevo ? "Reactivar a " : "Desactivar a ") + u.nombre, function(a){
+          usuarioCambiarActivo(uid, nuevo, a).then(function(){ showToast(u.nombre + (nuevo ? " reactivado." : " desactivado.")); renderPanel(); })
+            .catch(function(){ showToast("No se pudo guardar el cambio.", 5000); });
+        });
+      });
+    });
+    bm.addEventListener("click", function(){
+      var acept = USUARIOS_PEDIDOS_CFG.aceptarPinMozos !== false;
+      conAdmin("PIN antiguos de Mozos", function(a){
+        usuarioEscribir(null, null, { aceptarPinMozos: !acept }).then(function(){
+          USUARIOS_PEDIDOS_CFG.aceptarPinMozos = !acept;
+          histUsuarioEvento("config_pin_mozos", "PIN antiguos", acept ? "Se dejaron de aceptar" : "Se volvieron a aceptar", a);
+          showToast(acept ? "Los PIN antiguos de Mozos ya no entran a Pedidos." : "Los PIN antiguos de Mozos vuelven a funcionar."); renderPanel();
+        }).catch(function(){ showToast("No se pudo guardar el cambio.", 5000); });
+      });
+    });
+    return wrap;
+  }
+
+  // ---------- Pantalla Administración -> Movimientos (historial, solo lectura) ----------
+  var movEstado = { desde: "", hasta: "", usuario: "todos", accion: "todas", q: "", ambito: "pedido", filas: null, cargando: false, error: false };
+  function movFechaMs(iso, fin){ return new Date(iso + (fin ? "T23:59:59.999-05:00" : "T00:00:00-05:00")).getTime(); }
+  function movCargar(){
+    if(!db) return;
+    var hoy = todayISO();
+    if(!movEstado.desde) movEstado.desde = hoy;
+    if(!movEstado.hasta) movEstado.hasta = movEstado.desde;
+    movEstado.cargando = true; movEstado.error = false; movEstado.filas = null;
+    renderPanel();
+    db.collection("pedidosHistorial").where("en", ">=", movFechaMs(movEstado.desde, false)).where("en", "<=", movFechaMs(movEstado.hasta, true)).limit(3000).get().then(function(snap){
+      var out = [];
+      snap.forEach(function(d){ var x = d.data(); x.__id = d.id; out.push(x); });
+      out.sort(function(a, b){ return (b.en || 0) - (a.en || 0); });
+      movEstado.filas = out; movEstado.cargando = false;
+      if(currentTab === "pedidos" && pedidosView === "movimientos") renderPanel();
+    }).catch(function(){
+      movEstado.cargando = false; movEstado.error = true;
+      if(currentTab === "pedidos" && pedidosView === "movimientos") renderPanel();
+    });
+  }
+  function movFiltradas(){
+    var f = movEstado.filas || [];
+    var q = usuarioNormNombre(movEstado.q || "");
+    return f.filter(function(x){
+      if(movEstado.ambito !== "todo" && (x.ambito || "pedido") !== movEstado.ambito) return false;
+      if(movEstado.usuario !== "todos" && x.por !== movEstado.usuario) return false;
+      if(movEstado.accion !== "todas" && (x.acciones || []).indexOf(movEstado.accion) < 0) return false;
+      if(q){
+        var texto = usuarioNormNombre([x.numero, x.cliente, x.por, x.detalle, x.objetivo, (x.cambios || []).map(function(c){ return c.campo + " " + c.antes + " " + c.despues; }).join(" ")].join(" "));
+        if(texto.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function movAccionesTxt(x){ return (x.acciones || [x.accionPrincipal]).map(function(a){ return HIST_ACC_TXT[a] || a; }).join(" + "); }
+  function movCambiosHtml(x){
+    if(x.detalle && !(x.cambios || []).length) return esc(x.detalle);
+    var h = (x.cambios || []).map(function(c){
+      return "<div class='mov-cambio'><span class='mov-campo'>" + esc(c.campo) + ":</span> <span class='mov-antes'>" + esc(c.antes) + "</span> → <span class='mov-despues'>" + esc(c.despues) + "</span></div>";
+    }).join("");
+    if(x.detalle) h += "<div class='mov-detalle'>" + esc(x.detalle) + "</div>";
+    if(x.motivo) h += "<div class='mov-detalle'>Motivo: " + esc(x.motivo) + "</div>";
+    return h;
+  }
+  function movExcel(){
+    var f = movFiltradas();
+    if(!f.length){ showToast("No hay movimientos para descargar."); return; }
+    if(typeof XLSX === "undefined"){ showToast("No se pudo cargar el lector de Excel. Revisa tu conexión e intenta de nuevo."); return; }
+    try{
+      var filas = [];
+      f.forEach(function(x){
+        var cambios = (x.cambios || []);
+        if(!cambios.length) filas.push([fmtFechaHoraMillis(x.en), x.por || "", x.rol || "", movAccionesTxt(x), x.numero || "", x.cliente || "", "", "", x.detalle || x.objetivo || "", x.autorizadoPor || "", x.motivo || ""]);
+        cambios.forEach(function(c){ filas.push([fmtFechaHoraMillis(x.en), x.por || "", x.rol || "", movAccionesTxt(x), x.numero || "", x.cliente || "", c.campo, c.antes + " → " + c.despues, x.detalle || "", x.autorizadoPor || "", x.motivo || ""]); });
+      });
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Fecha y hora", "Usuario", "Rol", "Acción", "N.º pedido", "Cliente", "Campo", "Antes → Después", "Detalle", "Autorizó", "Motivo"]].concat(filas)), "Movimientos");
+      XLSX.writeFile(wb, "movimientos-pedidos-" + movEstado.desde + (movEstado.hasta !== movEstado.desde ? "_a_" + movEstado.hasta : "") + ".xlsx");
+      showToast("Movimientos descargados.");
+    }catch(e){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
+  }
+  function buildMovimientosView(){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .4rem";
+    h2.textContent = "Movimientos del sistema";
+    card.appendChild(pedidosSecHead("movimientos", h2));
+    var hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Quién creó, modificó, cambió horarios o cantidades, registró pagos, anuló o despachó cada pedido, con fecha, hora y los valores antes y después. Es solo lectura: nadie puede editar ni borrar este historial desde el sistema.";
+    card.appendChild(hint);
+    var hoy = todayISO();
+    if(!movEstado.desde) movEstado.desde = hoy;
+    if(!movEstado.hasta) movEstado.hasta = movEstado.desde;
+    var barra = document.createElement("div");
+    barra.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin:.6rem 0;";
+    barra.innerHTML = "<div class='field' style='margin:0'><label>Desde</label><input type='date' class='mov-desde' value='" + esc(movEstado.desde) + "'></div>" +
+      "<div class='field' style='margin:0'><label>Hasta</label><input type='date' class='mov-hasta' value='" + esc(movEstado.hasta) + "'></div>";
+    var bb = document.createElement("button");
+    bb.type = "button"; bb.className = "btn btn-primary mov-buscar"; bb.textContent = movEstado.filas ? "Actualizar" : "Ver movimientos";
+    bb.disabled = movEstado.cargando;
+    bb.addEventListener("click", function(){
+      movEstado.desde = barra.querySelector(".mov-desde").value || hoy;
+      movEstado.hasta = barra.querySelector(".mov-hasta").value || movEstado.desde;
+      if(movEstado.hasta < movEstado.desde){ var t = movEstado.desde; movEstado.desde = movEstado.hasta; movEstado.hasta = t; }
+      movCargar();
+    });
+    barra.appendChild(bb);
+    card.appendChild(barra);
+    if(movEstado.cargando){ var c = document.createElement("div"); c.className = "empty-state"; c.textContent = "Leyendo movimientos…"; card.appendChild(c); wrap.appendChild(card); return wrap; }
+    if(movEstado.error){ var e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No se pudo leer el historial. Revisa la conexión y que las reglas de Firestore permitan leer «pedidosHistorial»."; card.appendChild(e); wrap.appendChild(card); return wrap; }
+    if(!movEstado.filas){ var v = document.createElement("div"); v.className = "empty-state"; v.textContent = "Elige las fechas y toca «Ver movimientos»."; card.appendChild(v); wrap.appendChild(card); return wrap; }
+    // filtros
+    var usuarios = {}; var acciones = {};
+    movEstado.filas.forEach(function(x){ if(x.por) usuarios[x.por] = 1; (x.acciones || []).forEach(function(a){ acciones[a] = 1; }); });
+    var fil = document.createElement("div");
+    fil.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0;";
+    var optU = "<option value='todos'>Todos</option>" + Object.keys(usuarios).sort().map(function(n){ return "<option value='" + esc(n) + "'" + (movEstado.usuario === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    var optA = "<option value='todas'>Todas</option>" + Object.keys(acciones).sort().map(function(a){ return "<option value='" + esc(a) + "'" + (movEstado.accion === a ? " selected" : "") + ">" + esc(HIST_ACC_TXT[a] || a) + "</option>"; }).join("");
+    fil.innerHTML = "<div class='field' style='margin:0'><label>Usuario</label><select class='mov-f-usuario'>" + optU + "</select></div>" +
+      "<div class='field' style='margin:0'><label>Acción</label><select class='mov-f-accion'>" + optA + "</select></div>" +
+      "<div class='field' style='margin:0'><label>Ver</label><select class='mov-f-ambito'><option value='pedido'" + (movEstado.ambito === "pedido" ? " selected" : "") + ">Pedidos</option><option value='sesion'" + (movEstado.ambito === "sesion" ? " selected" : "") + ">Sesiones y PIN</option><option value='usuarios'" + (movEstado.ambito === "usuarios" ? " selected" : "") + ">Usuarios</option><option value='todo'" + (movEstado.ambito === "todo" ? " selected" : "") + ">Todo</option></select></div>" +
+      "<div class='field' style='margin:0;flex:1;min-width:160px'><label>Buscar (N.º, cliente, producto…)</label><input type='text' class='mov-f-q' value='" + esc(movEstado.q) + "' placeholder='Ej.: D-0123'></div>";
+    card.appendChild(fil);
+    var lista = movFiltradas();
+    var resumen = document.createElement("div"); resumen.className = "hint mov-resumen";
+    resumen.textContent = lista.length + " movimiento" + (lista.length === 1 ? "" : "s") + (movEstado.filas.length !== lista.length ? " (de " + movEstado.filas.length + ")" : "") + " · del " + movEstado.desde + " al " + movEstado.hasta;
+    card.appendChild(resumen);
+    var bx = document.createElement("button");
+    bx.type = "button"; bx.className = "btn btn-sm mov-excel"; bx.textContent = "📊 Descargar Excel"; bx.addEventListener("click", movExcel);
+    card.appendChild(bx);
+    var tw = document.createElement("div"); tw.className = "table-wrap"; tw.style.marginTop = ".6rem";
+    var th = "<table class='data-table mov-tabla'><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>N.º</th><th>Cliente</th><th>Detalle (antes → después)</th><th>Autorizó</th></tr></thead><tbody>";
+    lista.slice(0, 300).forEach(function(x){
+      th += "<tr><td>" + esc(fmtFechaHoraMillis(x.en)) + "</td><td><strong>" + esc(x.por || "—") + "</strong><div class='hint'>" + esc(x.rol === "administradora" ? "administración" : (x.rol ? "personal" : "")) + "</div></td><td>" + esc(movAccionesTxt(x)) +
+        "</td><td><strong>" + esc(x.numero || "—") + "</strong></td><td>" + esc(x.cliente || "") + "</td><td>" + movCambiosHtml(x) + "</td><td>" + esc(x.autorizadoPor || "") + "</td></tr>";
+    });
+    if(lista.length > 300) th += "<tr><td colspan='7'>… y " + (lista.length - 300) + " más (descarga el Excel para verlos todos).</td></tr>";
+    if(!lista.length) th += "<tr><td colspan='7'>Sin movimientos con estos filtros.</td></tr>";
+    tw.innerHTML = th + "</tbody></table>";
+    card.appendChild(tw);
+    function refiltrar(){
+      movEstado.usuario = fil.querySelector(".mov-f-usuario").value;
+      movEstado.accion = fil.querySelector(".mov-f-accion").value;
+      movEstado.ambito = fil.querySelector(".mov-f-ambito").value;
+      renderPanel();
+    }
+    fil.querySelector(".mov-f-usuario").addEventListener("change", refiltrar);
+    fil.querySelector(".mov-f-accion").addEventListener("change", refiltrar);
+    fil.querySelector(".mov-f-ambito").addEventListener("change", refiltrar);
+    var qi = fil.querySelector(".mov-f-q");
+    qi.addEventListener("change", function(){ movEstado.q = qi.value; renderPanel(); });
+    wrap.appendChild(card);
+    return wrap;
+  }
+  // Historial de UN pedido (ventana emergente, solo lectura). Se ordena en el navegador para no
+  // exigir índices extra en Firestore.
+  function pedidoHistorialAbrir(p){
+    if(!p || !db) return;
+    var overlay = document.createElement("div");
+    overlay.setAttribute("data-pedido-historial", p.id);
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;color:#222;border-radius:14px;padding:16px;width:100%;max-width:640px;max-height:85vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:inherit;";
+    box.innerHTML = "<div style='font-weight:700;font-size:16px;margin-bottom:2px;'>Historial del pedido " + esc(p.numero || "") + "</div>" +
+      "<div class='hint' style='margin-bottom:8px;'>Responsable original: <strong>" + esc(p.atendidoPor || "sin registrar") + "</strong>" + (p.ultimoMovimientoPor ? " · Último movimiento: <strong>" + esc(p.ultimoMovimientoPor) + "</strong>" + (p.ultimoMovimientoEn ? " (" + esc(fmtFechaHoraMillis(p.ultimoMovimientoEn)) + ")" : "") : "") + "</div>" +
+      "<div class='ph-cuerpo'>Leyendo…</div>";
+    var cerrar = document.createElement("button");
+    cerrar.type = "button"; cerrar.className = "btn btn-sm ph-cerrar"; cerrar.style.marginTop = "10px"; cerrar.textContent = "Cerrar";
+    cerrar.addEventListener("click", function(){ if(overlay.parentNode) overlay.parentNode.removeChild(overlay); });
+    box.appendChild(cerrar);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    var cuerpo = box.querySelector(".ph-cuerpo");
+    db.collection("pedidosHistorial").where("pedidoId", "==", p.id).get().then(function(snap){
+      var filas = []; snap.forEach(function(d){ filas.push(d.data()); });
+      filas.sort(function(a, b){ return (a.en || 0) - (b.en || 0); });
+      var h = "";
+      // Movimientos que ya estaban en la bitácora del pedido (anteriores a esta función) se muestran aparte.
+      if(!filas.length) h += "<div class='hint'>Todavía no hay movimientos registrados en el historial para este pedido (los anteriores a esta versión no tienen detalle).</div>";
+      filas.forEach(function(x){
+        h += "<div class='ph-mov' style='border-top:1px solid #e6dccb;padding:8px 0;'><div><strong>" + esc(movAccionesTxt(x)) + "</strong> · " + esc(x.por || "—") + " · " + esc(fmtFechaHoraMillis(x.en)) + (x.autorizadoPor ? " · autorizó " + esc(x.autorizadoPor) : "") + "</div>" + movCambiosHtml(x) + "</div>";
+      });
+      cuerpo.innerHTML = h;
+    }).catch(function(){ cuerpo.innerHTML = "<div class='hint'>No se pudo leer el historial. Revisa la conexión.</div>"; });
+  }
+
   // Agrupación visual de los 6 procesos de Pedidos en 3 categorías (set-2026, pedido de
   // Jessica, "REORGANIZACIÓN VISUAL -- MÓDULO PEDIDOS"): OPERACIÓN (el día a día: tomar,
   // despachar, producir) / CONTROL (consultar y revisar lo ya tomado) / COBRANZA (crédito
@@ -12675,11 +13896,15 @@ var TRIPLES = [
     // oct-2026, Lista de Precios (Etapa A, "APROBADA LA ETAPA A" de Jessica): grupo nuevo,
     // aparte, para que se encuentre fácil -- Pedidos -> Catálogo -> Lista de Precios. No cambia
     // ningún grupo ni botón de los que ya existían arriba.
-    { label:"Catálogo", items:[["precios","Lista de Precios"]] }
+    { label:"Catálogo", items:[["precios","Lista de Precios"]] },
+    // dic-2026, control de usuarios: usuarios/PIN y historial de movimientos (solo administración).
+    { label:"Administración", items:[["usuarios","Usuarios y PIN"], ["movimientos","Movimientos"]] }
   ];
   function buildPedidosPanel(){
     if(!isPedidosUnlocked()){ return buildPedidosLockGate(); }
+    if(!pedidosUsuarioActual() && !pedidosSoloConsulta){ return buildUsuarioGate(); }
     var wrap = document.createElement("div");
+    wrap.appendChild(pedidosBarraEl());
 
     var nav = document.createElement("div");
     nav.className = "pedidos-nav";
@@ -12705,6 +13930,9 @@ var TRIPLES = [
       nav.appendChild(g);
     });
     wrap.appendChild(nav);
+
+    if(pedidosView === "usuarios"){ wrap.appendChild(buildUsuariosAdminView()); return wrap; }
+    if(pedidosView === "movimientos"){ wrap.appendChild(buildMovimientosView()); return wrap; }
 
     if(PEDIDOS === null){
       var loading = document.createElement("div");
@@ -13015,7 +14243,7 @@ var TRIPLES = [
     // "Atendido por": quién tomó/creó el pedido -- texto libre a propósito, porque la app no
     // tiene usuarios con clave individual (todos entran con la misma clave). Sale impreso en
     // la orden junto con "Creado el" y "Entregado el" (ver buildPedidoMetaHTML).
-    grid.appendChild(buildField("Atendido por", "text", draft.atendidoPor, function(v){ draft.atendidoPor = v; }, false, "pedidoAtendidoList"));
+    grid.appendChild(pedidoRegistradoPorEl(draft));
 
     // Crédito del cliente (7 o 15 días): queda guardado en el cliente, no en cada pedido suelto
     // -- así un cliente habitual a crédito no hay que marcarlo cada vez, se rellena solo al
@@ -14651,7 +15879,7 @@ var TRIPLES = [
     var pwEstBadge = pedidoEstadoComercialBadge(draft);
     var pwEstColor = pwEstBadge.cls === "good" ? "#2f7a4d" : (pwEstBadge.cls === "credito" ? "#1a5fb4" : "#cc0000");
     html += pwResumenBlock("Pago", (draft.tipoPago || "—") + '<span class="pw-resumen-sub" style="color:' + pwEstColor + '; font-weight:700;">' + esc(pwEstBadge.texto) + '</span>');
-    html += '<div class="field" style="margin-top:1rem;"><label>Atendido por</label><input type="text" class="pw-atendido-input" list="pedidoAtendidoList" value="' + esc(draft.atendidoPor || "") + '" placeholder="¿Quién tomó este pedido?"></div>';
+    html += pedidoRegistradoPorHtml(draft);
     html += '<div class="field" style="margin-top:.7rem;"><label>Notas (opcional)</label><textarea class="pw-notas-input" placeholder="Cualquier detalle adicional…">' + esc(draft.notas || "") + '</textarea></div>';
     // Req. 05: campaña (opcional). Se sugiere según la fecha de entrega, pero se ve y se puede
     // cambiar o dejar en "Sin campaña" -- nunca bloquea guardar el pedido.
@@ -15258,9 +16486,33 @@ var TRIPLES = [
     document.body.appendChild(overlay);
   }
 
+  // Responsable del pedido: ya NO se escribe a mano. Un pedido nuevo queda a nombre de quien inició
+  // sesión con su PIN; uno que se está editando conserva SIEMPRE su responsable original.
+  function pedidoRegistradoPorTxt(draft){
+    if(pedidoEditingId){
+      return { label: "Responsable original", valor: (draft && draft.atendidoPor) ? draft.atendidoPor : "sin registrar (pedido anterior al control de usuarios)", nota: "No cambia aunque otra persona lo modifique; cada cambio queda en el historial." };
+    }
+    var u = pedidosUsuarioActual();
+    return { label: "Registrado por", valor: u ? u.nombre : "se asigna al guardar (tu PIN)", nota: "Automático: es quien inició sesión con su PIN." };
+  }
+  function pedidoRegistradoPorEl(draft){
+    var d = pedidoRegistradoPorTxt(draft);
+    var f = document.createElement("div");
+    f.className = "field pedido-registrado-por";
+    f.innerHTML = "<label>" + esc(d.label) + "</label><div class='registrado-valor' style='font-weight:700;padding:.45rem .1rem;'>" + esc(d.valor) + "</div><div class='hint'>" + esc(d.nota) + "</div>";
+    return f;
+  }
+  function pedidoRegistradoPorHtml(draft){
+    var d = pedidoRegistradoPorTxt(draft);
+    return '<div class="field pedido-registrado-por" style="margin-top:1rem;"><label>' + esc(d.label) + '</label><div class="registrado-valor" style="font-weight:700;padding:.35rem .1rem;">' + esc(d.valor) + '</div><div class="hint">' + esc(d.nota) + '</div></div>';
+  }
   function savePedido(forzarAunqueSeaDuplicado){
     var draft = pedidoDraft;
     if(!draft || readOnly || !db) return;
+    if(!pedidosUsuarioActual()){
+      pedidosConUsuario().then(function(){ savePedido(forzarAunqueSeaDuplicado); }).catch(function(){ showToast("No se guardó el pedido: hay que identificarse con el PIN personal."); });
+      return;
+    }
     var validItems = draft.items.filter(function(it){ return it.producto && it.producto.trim() && num(it.cantidad) > 0; });
     if(!draft.cliente.nombre || !draft.cliente.nombre.trim()){ showToast("Falta el nombre del cliente."); return; }
     if(validItems.length === 0){ showToast("Agrega al menos un producto con cantidad."); return; }
@@ -15284,7 +16536,11 @@ var TRIPLES = [
         origen: draft.origen || "whatsapp",
         cliente: pedidoClienteNormalizado(draft.cliente),
         tipoPago: draft.tipoPago || "",
-        atendidoPor: tituloCase(draft.atendidoPor || ""),
+        // Responsable ORIGINAL: sale de la sesión con PIN, nunca de un texto escrito a mano.
+        atendidoPor: ((pedidosUsuarioActual() || {}).nombre) || tituloCase(draft.atendidoPor || ""),
+        creadoPor: ((pedidosUsuarioActual() || {}).nombre) || "",
+        creadoPorId: ((pedidosUsuarioActual() || {}).id) || "",
+        creadoPorRol: ((pedidosUsuarioActual() || {}).rol) || "",
         pagado: !!draft.pagado,
         comprobante: draft.comprobante || null,
         comprobante2: draft.comprobante2 || null,
@@ -15393,13 +16649,10 @@ var TRIPLES = [
   // Se pregunta una sola vez por sesión de navegador (no en cada toque) para que el botón
   // grande de avanzar estado siga siendo de un solo toque, sin escribir nada.
   function ensureDespachoEncargado(){
+    var u = pedidosUsuarioActual();
+    if(u){ setDespachoEncargado(u.nombre); return u.nombre; }
     var actual = getDespachoEncargado();
-    if(actual) return actual;
-    var nombre = prompt("¿Quién está operando el despacho ahora? (se pregunta una sola vez por sesión, para saber quién hizo cada cambio)");
-    if(nombre === null) return null;
-    nombre = nombre.trim();
-    setDespachoEncargado(nombre);
-    return nombre;
+    return actual || null;
   }
 
   // ---------- PIN personal en cada cambio de estado de Despacho (nov-2026, pedido de Jessica) ----------
@@ -15424,7 +16677,7 @@ var TRIPLES = [
     h.textContent = "Escribe tu PIN";
     var sub = document.createElement("div");
     sub.style.cssText = "font-size:13px;color:#555;margin-bottom:10px;";
-    sub.textContent = "Para " + accionTxt + ". Es tu PIN personal de 4 dígitos (el mismo de Mozos).";
+    sub.textContent = "Para " + accionTxt + ". Es tu PIN personal de 4 dígitos.";
     var inp = document.createElement("input");
     inp.type = "password";
     inp.inputMode = "numeric";
@@ -15453,14 +16706,16 @@ var TRIPLES = [
       despachoPinAbierto = false;
     }
     function confirmar(){
-      var nombre = mozosNombrePorPin(inp.value);
-      if(!nombre){
-        err.textContent = "PIN no reconocido. No se hizo ningún cambio.";
+      var rPin = pedidosValidarPinConLimite(inp.value, false);
+      if(rPin.error){
+        err.textContent = rPin.error + " No se hizo ningún cambio.";
         inp.value = "";
         inp.focus();
         return;
       }
+      var nombre = rPin.usuario.nombre;
       cerrar();
+      pedidosUsuarioFijar(rPin.usuario);
       setDespachoEncargado(nombre);
       onOk(nombre);
     }
@@ -15603,6 +16858,11 @@ var TRIPLES = [
   // motivo no son válidos NO se hace ningún cambio.
   function dialogoAnulacion(cfg){
     if(despachoPinAbierto) return;
+    // Quién PIDE la anulación: la persona identificada. La AUTORIZA el PIN de administración.
+    if(!pedidosUsuarioActual()){
+      pedidosConUsuario().then(function(){ dialogoAnulacion(cfg); }).catch(function(){});
+      return;
+    }
     despachoPinAbierto = true;
     var overlay = document.createElement("div");
     overlay.setAttribute("data-anulacion", "1");
@@ -15625,6 +16885,11 @@ var TRIPLES = [
       av.textContent = a;
       box.appendChild(av);
     });
+    var solInfo = document.createElement("div");
+    solInfo.className = "anul-solicita";
+    solInfo.style.cssText = "font-size:12.5px;color:#555;margin-bottom:4px;";
+    solInfo.textContent = "Lo solicita: " + ((pedidosUsuarioActual() || {}).nombre || "—") + ". Para anular hace falta el PIN de administración.";
+    box.appendChild(solInfo);
     var lm = document.createElement("label");
     lm.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
     lm.textContent = "Motivo de la anulación (obligatorio)";
@@ -15634,7 +16899,7 @@ var TRIPLES = [
     motivo.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:2px solid #bbb;border-radius:10px;resize:vertical;";
     var lp = document.createElement("label");
     lp.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
-    lp.textContent = "Tu PIN (personal de 4 dígitos o administrativo)";
+    lp.textContent = "PIN de administración (autoriza la anulación)";
     var inp = document.createElement("input");
     inp.type = "password"; inp.inputMode = "numeric"; inp.pattern = "[0-9]*"; inp.maxLength = 8; inp.autocomplete = "off";
     inp.className = "anul-pin"; inp.placeholder = "PIN";
@@ -15659,10 +16924,11 @@ var TRIPLES = [
       if(overlay.parentNode) overlay.parentNode.removeChild(overlay);
       despachoPinAbierto = false;
     }
-    function terminar(nombre, rol){
+    function terminar(adm){
       var m = motivo.value.replace(/\s+/g, " ").trim();
+      var sol = pedidosUsuarioActual() || adm;
       cerrar();
-      cfg.onOk(nombre, rol, m);
+      cfg.onOk(sol.nombre, sol.rol === "administradora" ? "administradora" : "autorizado", m, adm.nombre);
     }
     function confirmar(){
       if(validando) return;
@@ -15670,20 +16936,9 @@ var TRIPLES = [
       if(m.length < 5){ err.textContent = "Escribe el motivo de la anulación (mínimo 5 letras)."; motivo.focus(); return; }
       var pin = (inp.value || "").trim();
       if(!pin){ err.textContent = "Escribe tu PIN."; inp.focus(); return; }
-      var personal = mozosNombrePorPin(pin);
-      if(personal){ terminar(personal, "autorizado"); return; }
-      if(!adminAuthDisponible() || !ADMIN_AUTH || !ADMIN_AUTH.pines){
-        err.textContent = "PIN no reconocido. No se anuló nada."; inp.value = ""; inp.focus(); return;
-      }
-      validando = true;
-      adminAuthValidarPin(pin).then(function(nombre){
-        validando = false;
-        if(!nombre){ err.textContent = "PIN no reconocido. No se anuló nada."; inp.value = ""; inp.focus(); return; }
-        terminar(nombre, "administradora");
-      }).catch(function(){
-        validando = false;
-        err.textContent = "No se pudo validar el PIN (revisa tu conexión). No se anuló nada.";
-      });
+      var rAdm = pedidosValidarPinConLimite(pin, true);
+      if(rAdm.error){ err.textContent = rAdm.error + " No se anuló nada."; inp.value = ""; inp.focus(); return; }
+      terminar(rAdm.usuario);
     }
     bCancel.addEventListener("click", cerrar);
     bOk.addEventListener("click", confirmar);
@@ -15732,27 +16987,27 @@ var TRIPLES = [
       titulo: "Anular pedido completo",
       resumenHtml: pedidoResumenAnulacionHtml(p),
       avisos: avisos,
-      onOk: function(quien, rol, motivo){
+      onOk: function(quien, rol, motivo, autorizo){
         var fresco = (PEDIDOS || []).filter(function(x){ return x.id === id; })[0] || p;
         if(pedidoEstaAnulado(fresco)){ showToast("Este pedido ya había sido anulado por otra persona."); return; }
         var ahora = Date.now();
         var estadoAntes = fresco._estadoReal !== undefined ? fresco._estadoReal : (fresco.estado || "");
         var mov = {
-          en: ahora, por: quien, rol: rol, accion: "anulacion_completa", motivo: motivo,
+          en: ahora, por: quien, rol: rol, autorizadoPor: autorizo || "", accion: "anulacion_completa", motivo: motivo,
           estadoAntes: estadoAntes, pagado: !!fresco.pagado, tipoPago: fresco.tipoPago || "",
           importe: pedidoTotalExistente(fresco), renglones: (fresco.items || []).length
         };
         var payload = {
           anulado: true, estado: "CANCELADO",
           motivoAnulacion: motivo, fechaAnulacion: todayISO(),
-          anuladoPor: quien, anuladoRol: rol, anuladoEn: ahora,
+          anuladoPor: quien, anuladoRol: rol, anuladoEn: ahora, autorizadoPor: autorizo || "",
           estadoAntesAnulacion: estadoAntes, pagoAlAnular: !!fresco.pagado,
           estadoHistorial: (fresco.estadoHistorial || []).concat([{ estado: "CANCELADO", en: ahora, por: quien, motivo: motivo }]),
           bitacora: firebase.firestore.FieldValue.arrayUnion(mov)
         };
         db.collection("pedidos").doc(id).update(payload).then(function(){
           showToast("Pedido " + (fresco.numero || "") + " anulado. Quedó registrado: " + quien + ".");
-          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_completa", en: ahora, por: quien, rol: rol, motivo: motivo, estadoAntes: estadoAntes });
+          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_completa", en: ahora, por: quien, rol: rol, autorizadoPor: autorizo || "", motivo: motivo, estadoAntes: estadoAntes });
         }).catch(function(){
           showToast("No se pudo anular. No se hizo ningún cambio. Intenta de nuevo.");
         });
@@ -15786,20 +17041,21 @@ var TRIPLES = [
       resumenHtml: pedidoResumenAnulacionHtml(p, "Entrega del " + esc(fmtFechaDiaMes(fecha)) + ": " + esc(detalle) + " — S/ " + fmt(importe)),
       avisos: avisos,
       etiquetaBoton: "Anular esta entrega",
-      onOk: function(quien, rol, motivo){
+      onOk: function(quien, rol, motivo, autorizo){
         var fresco = (PEDIDOS || []).filter(function(x){ return x.id === id; })[0] || p;
         if(pedidoEstaAnulado(fresco) || masivoFechaAnulada(fresco, fecha)){ showToast("Esa entrega ya había sido anulada."); return; }
         if(fresco.entregasPorFecha && fresco.entregasPorFecha[fecha]){ showToast("Esa entrega se acaba de registrar como entregada: no se anuló."); return; }
         var ahora = Date.now();
         var payload = {};
-        payload["entregasAnuladas." + fecha] = { por: quien, rol: rol, en: ahora, motivo: motivo, importe: importe, renglones: lineas.length };
+        payload["entregasAnuladas." + fecha] = { por: quien, rol: rol, autorizadoPor: autorizo || "", en: ahora, motivo: motivo, importe: importe, renglones: lineas.length };
+        payload.autorizadoPor = autorizo || "";
         payload.bitacora = firebase.firestore.FieldValue.arrayUnion({
-          en: ahora, por: quien, rol: rol, accion: "anulacion_entrega", fecha: fecha, motivo: motivo,
+          en: ahora, por: quien, rol: rol, autorizadoPor: autorizo || "", accion: "anulacion_entrega", fecha: fecha, motivo: motivo,
           pagado: !!fresco.pagado, importe: importe, renglones: lineas.length
         });
         db.collection("pedidos").doc(id).update(payload).then(function(){
           showToast("Entrega del " + fmtFechaDiaMes(fecha) + " anulada. Las demás siguen programadas.");
-          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_entrega", fecha: fecha, en: ahora, por: quien, rol: rol, motivo: motivo, importe: importe });
+          pedidoAuditoriaRegistrar(fresco, { evento: "anulacion_entrega", fecha: fecha, en: ahora, por: quien, rol: rol, autorizadoPor: autorizo || "", motivo: motivo, importe: importe });
         }).catch(function(){
           showToast("No se pudo anular la entrega. No se hizo ningún cambio. Intenta de nuevo.");
         });
@@ -15814,7 +17070,11 @@ var TRIPLES = [
   // borrado de documentos de la colección pedidos (y de su auditoría). El borrado definitivo
   // también debe prohibirse en las reglas de Firestore (ver instrucciones entregadas).
   function pedidoBorradoBloqueado(ref){
-    try{ var c = ref && ref.parent && ref.parent.id; if(!c && ref && ref.path) c = String(ref.path).split("/")[0]; return c === "pedidos" || c === "pedidosAuditoria"; }catch(e){ return false; }
+    try{
+      var c = ref && ref.parent && ref.parent.id; if(!c && ref && ref.path) c = String(ref.path).split("/")[0];
+      if(c === "config") return !!(ref && ref.id === "usuariosPedidos");   // la lista de usuarios solo se desactiva, nunca se borra
+      return c === "pedidos" || c === "pedidosAuditoria" || c === "pedidosHistorial";
+    }catch(e){ return false; }
   }
   function blindarBorradoPedidos(){
     var fs = (typeof firebase !== "undefined" && firebase.firestore) ? firebase.firestore : null;
@@ -15932,7 +17192,30 @@ var TRIPLES = [
   // A diferencia de crear un pedido nuevo (que exige apretar "Guardar pedido"), corregir
   // uno que ya existe se guarda solo, como el resto del arqueo — así Jessica o quien tome
   // el pedido puede arreglar un error sin pasos extra.
+  // Modificar un pedido YA PAGADO necesita autorización de administración (una vez; vale 30 min
+  // para ese pedido y queda en el historial con quién lo pidió y quién lo autorizó).
   function startEditPedido(p){
+    if(!p) return;
+    if(!pedidosUsuarioActual()){
+      pedidosConUsuario().then(function(){ startEditPedido(p); }).catch(function(){});
+      return;
+    }
+    if(p.pagado && !histAutorizacionVigente(p.id)){
+      var solicita = pedidosUsuarioActual();
+      pedirAutorizacionAdmin({
+        titulo: "Pedido PAGADO: autorización de administración",
+        sub: "El pedido " + (p.numero || "") + " ya está pagado. Para modificarlo hace falta el PIN de administración. Quedará registrado quién lo pidió y quién lo autorizó.",
+        boton: "Autorizar y editar"
+      }, function(adm){
+        HIST_AUTH[p.id] = { por: adm.nombre, en: Date.now() };
+        histUsuarioEvento("autorizacion_pedido_pagado", p.numero || p.id, "Autorizó modificar el pedido pagado " + (p.numero || p.id) + ", pedido por " + (solicita ? solicita.nombre : "—"), adm, "pedido");
+        startEditPedidoInterno(p);
+      });
+      return;
+    }
+    startEditPedidoInterno(p);
+  }
+  function startEditPedidoInterno(p){
     pedidoDraft = {
       canal: p.canal || "delivery",
       origen: p.origen || "whatsapp",
@@ -16019,7 +17302,7 @@ var TRIPLES = [
       origen: draft.origen || "whatsapp",
       cliente: pedidoClienteNormalizado(draft.cliente),
       tipoPago: draft.tipoPago || "",
-      atendidoPor: tituloCase(draft.atendidoPor || ""),
+      atendidoPor: draft.atendidoPor || "",
       pagado: !!draft.pagado,
       comprobante: draft.comprobante || null,
       comprobante2: draft.comprobante2 || null,
@@ -20094,7 +21377,7 @@ var TRIPLES = [
         "<td><button type='button' class='" + pagadoClass + "' data-id='" + p.id + "'>" + esc(estadoBadge.texto) + "</button></td>" +
         "<td>" + estadoProduccionHtml + "</td>" +
         "<td>" + entregadoBtnHtml + "</td>" +
-        "<td>" + (readOnly ? "" : "<button type='button' class='btn btn-sm pedido-editar' data-id='" + p.id + "'>Editar</button>") + "</td>" +
+        "<td>" + (readOnly ? "" : "<button type='button' class='btn btn-sm pedido-editar' data-id='" + p.id + "'>Editar</button> ") + "<button type='button' class='btn btn-sm pedido-movimientos' data-id='" + p.id + "' title='Quién hizo qué en este pedido, con fecha, hora y valores antes y después'>Movimientos</button></td>" +
         "<td>" + (esMasivo
           ? "<button type='button' class='btn btn-sm pedido-masivo-dia' data-id='" + p.id + "' title='Solo las líneas de la fecha que se está viendo en Despacho/Calendario'>🖨️ Imprimir día</button> " +
             "<button type='button' class='btn btn-sm pedido-pdf' data-id='" + p.id + "'>📄 Imprimir pedido completo</button>"
@@ -20183,6 +21466,12 @@ var TRIPLES = [
       });
     });
 
+    tbody.querySelectorAll(".pedido-movimientos").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var p = PEDIDOS.filter(function(x){ return x.id === btn.getAttribute("data-id"); })[0];
+        if(p) pedidoHistorialAbrir(p);
+      });
+    });
     if(!readOnly){
       tbody.querySelectorAll(".pedido-editar").forEach(function(btn){
         btn.addEventListener("click", function(){
@@ -20215,13 +21504,14 @@ var TRIPLES = [
           var p = PEDIDOS.filter(function(x){ return x.id === id; })[0];
           if(!p || !db) return;
           var nombre = tituloCase((p.cliente && p.cliente.nombre) || "") || "este cliente";
-          var quien = prompt('Vas a marcar como ' + (pedidoRequiereReparto(p) ? 'entregado' : 'recogido') + ' el pedido de "' + nombre + '".\n\n¿Quién lo ' + (pedidoRequiereReparto(p) ? 'entregó' : 'entregó al cliente') + '? (opcional, puedes dejarlo en blanco):');
-          if(quien === null) return;
-          db.collection("pedidos").doc(id).update({ entregadoEn: Date.now(), entregadoPor: quien.trim() }).then(function(){
-            showToast("Pedido marcado como " + (pedidoRequiereReparto(p) ? "entregado" : "recogido") + ".");
-          }).catch(function(){
-            showToast("No se pudo actualizar. Intenta de nuevo.");
-          });
+          pedidosConUsuario().then(function(uEntrega){
+            if(!confirm('Vas a marcar como ' + (pedidoRequiereReparto(p) ? 'entregado' : 'recogido') + ' el pedido de "' + nombre + '".\n\nQuedará registrado a nombre de ' + uEntrega.nombre + '.')) return;
+            db.collection("pedidos").doc(id).update({ entregadoEn: Date.now(), entregadoPor: uEntrega.nombre }).then(function(){
+              showToast("Pedido marcado como " + (pedidoRequiereReparto(p) ? "entregado" : "recogido") + ".");
+            }).catch(function(){
+              showToast("No se pudo actualizar. Intenta de nuevo.");
+            });
+          }).catch(function(){});
         });
       });
       tbody.querySelectorAll(".pedido-quitar-entrega").forEach(function(btn){
@@ -20257,15 +21547,17 @@ var TRIPLES = [
           var pinInput = tbody.querySelector(".recogido-pin-input[data-id='" + id + "']");
           var pin = pinInput ? pinInput.value.trim() : "";
           if(!pin){
-            showToast("Escribe tu PIN de 4 dígitos (el mismo de Mozos) para marcarlo.");
+            showToast("Escribe tu PIN personal de 4 dígitos para marcarlo.");
             return;
           }
-          var responsable = mozosNombrePorPin(pin);
-          if(!responsable){
-            showToast("PIN no reconocido -- no se marcó nada. Pídele a Jessica que te confirme tu PIN.");
+          var rPinL = pedidosValidarPinConLimite(pin, false);
+          if(rPinL.error){
+            showToast(rPinL.error + " No se marcó nada. Pídele a Jessica que te confirme tu PIN.");
             if(pinInput){ pinInput.value = ""; pinInput.focus(); }
             return;
           }
+          var responsable = rPinL.usuario.nombre;
+          pedidosUsuarioFijar(rPinL.usuario);
           var payload = pedidoMarcarRecogidoPayload(p, fecha, responsable);
           db.collection("pedidos").doc(id).update(payload).then(function(){
             showToast("Recojo del " + fmtFechaDiaMes(fecha) + " registrado -- " + responsable + ".");
@@ -21926,16 +23218,18 @@ var TRIPLES = [
           if(!db || pinBtn.disabled) return;
           var pin = pinInput.value.trim();
           if(!pin){
-            showToast("Escribe tu PIN de 4 dígitos (el mismo de Mozos) para marcarlo.");
+            showToast("Escribe tu PIN personal de 4 dígitos para marcarlo.");
             return;
           }
-          var responsable = mozosNombrePorPin(pin);
-          if(!responsable){
-            showToast("PIN no reconocido -- no se marcó nada. Pídele a Jessica que te confirme tu PIN.");
+          var rPinM = pedidosValidarPinConLimite(pin, false);
+          if(rPinM.error){
+            showToast(rPinM.error + " No se marcó nada. Pídele a Jessica que te confirme tu PIN.");
             pinInput.value = "";
             pinInput.focus();
             return;
           }
+          var responsable = rPinM.usuario.nombre;
+          pedidosUsuarioFijar(rPinM.usuario);
           // Se relee el pedido real al momento de confirmar (otro equipo pudo haber marcado otra fecha).
           var fresco = (PEDIDOS || []).filter(function(x){ return x.id === pOrig.id; })[0] || pOrig;
           if(masivoEntregaDia(fresco, fechaProd)){
@@ -28032,6 +29326,7 @@ var TRIPLES = [
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
     try{ blindarBorradoPedidos(); }catch(e){}
+    try{ instalarHistorialPedidos(); }catch(e){}
     // 6-nov-2026: la app se quedaba en "Cargando datos…" en TODOS los equipos (la conexión en
     // vivo de Firestore respondía 200 pero casi no bajaban datos: 333 kB en más de 400 s). Eso pasa
     // cuando una red, router o antivirus traba la conexión continua ("streaming") de Firestore.
@@ -28098,6 +29393,7 @@ var TRIPLES = [
       attachMesasSync();
       attachCatalogoProductosSync();
       attachAdminAuthSync();
+      attachUsuariosPedidosSync();
       attachListaPreciosConfigSync();
       attachProduccionAreasSync();
       attachFotosModoSync();
