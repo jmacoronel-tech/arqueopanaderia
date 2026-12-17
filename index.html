@@ -13539,11 +13539,32 @@ var TRIPLES = [
   // hash con sal de cada uno, nunca el PIN. Al tocar «Crear usuarios iniciales» se guardan tal cual.
   // Si alguien necesita otro PIN: «Restablecer PIN».
   var USUARIOS_INICIALES_SEMILLA = {"Eva": {"salt": "6d8d8662ee644bf8b6fbfc3e", "pinHash": "94abb95f0efaaac6c306d83806d45c34d8b6696a518fb07f5891f444cc9447bd"}, "Xiomara": {"salt": "bb25963950db3b24e64b64fd", "pinHash": "55301650ad6dda65fbb1db6759704972805da72a087a47b9a21d9a3dac980e16"}, "Paola": {"salt": "81db59aa6c6c79ba575eb17f", "pinHash": "d4407d1bc0505bbc7aa0ff688cadd73600e3b922168a1b198b1d12d5175a4bf6"}, "July": {"salt": "72343e4bcafca96a36794b1d", "pinHash": "2ae66067c5e309ebe8de457e4fa2d8ffe97682d22693e9f90d228db12769587e"}, "Fernando": {"salt": "f2c7a56851f4fba16e170f0e", "pinHash": "00e2bbb2650815d0c43be2c4cbbd2284e0a6d6f28e0b8a21d06954a77fd1c174"}};
+  // Administración (usuarios, PIN y movimientos): SOLO entra quien inició sesión con un usuario de
+  // administración. Para cualquier otra persona ni siquiera aparece el menú, y si llega a la
+  // pantalla por otro camino ve un aviso de bloqueo.
+  function pedidosEsAdmin(){ var u = pedidosUsuarioActual(); return !!(u && u.rol === "administradora"); }
+  function buildAdminBloqueada(titulo){
+    var wrap = document.createElement("div");
+    var card = document.createElement("div");
+    card.className = "card adm-bloqueada";
+    var h2 = document.createElement("h2");
+    h2.style.margin = "0 0 .4rem";
+    h2.textContent = titulo;
+    card.appendChild(h2);
+    var m = document.createElement("div");
+    m.className = "empty-state";
+    m.textContent = "🔒 Esta sección es solo para administración. Para entrar, usa «Cambiar usuario» e identifícate con tu PIN de administración.";
+    card.appendChild(m);
+    wrap.appendChild(card);
+    return wrap;
+  }
   var admUsuariosHasta = 0;                 // hasta cuándo está "abierta" la pantalla (10 min tras el PIN admin)
   var admUsuariosAdmin = null;              // quién la abrió
   var admUsuariosResultado = null;          // [{nombre,pin}] mostrados UNA sola vez
-  function admUsuariosAbierta(){ return admUsuariosAdmin && Date.now() < admUsuariosHasta; }
+  function admUsuariosAbierta(){ return pedidosEsAdmin(); }
   function buildUsuariosAdminView(){
+    if(!pedidosEsAdmin()) return buildAdminBloqueada("Usuarios y PIN");
+    admUsuariosAdmin = pedidosUsuarioActual();
     var wrap = document.createElement("div");
     var card = document.createElement("div");
     card.className = "card";
@@ -13555,26 +13576,10 @@ var TRIPLES = [
     hint.className = "hint";
     hint.textContent = "Cada persona tiene su usuario y PIN de 4 dígitos. Desde aquí se crean, se desactivan y se restablece el PIN. Los PIN no se guardan en claro: nadie, ni administración, puede verlos después de creados.";
     card.appendChild(hint);
-    if(!admUsuariosAbierta()){
-      var lock = document.createElement("div");
-      lock.className = "empty-state";
-      lock.innerHTML = "Esta pantalla es solo para administración.";
-      card.appendChild(lock);
-      var bo = document.createElement("button");
-      bo.type = "button"; bo.className = "btn btn-primary adm-abrir"; bo.textContent = "Entrar con PIN de administración";
-      bo.addEventListener("click", function(){
-        pedirAutorizacionAdmin({ titulo: "Administración de usuarios", sub: "Escribe el PIN de administración para abrir esta pantalla.", boton: "Abrir" }, function(adm){
-          admUsuariosAdmin = adm; admUsuariosHasta = Date.now() + 10 * 60 * 1000; renderPanel();
-        });
-      });
-      card.appendChild(bo);
-      wrap.appendChild(card);
-      return wrap;
-    }
     var adm = admUsuariosAdmin;
     var info = document.createElement("div");
     info.className = "hint";
-    info.textContent = "Abierto por " + adm.nombre + ". Se cierra solo a los 10 minutos; cada cambio vuelve a pedir el PIN de administración.";
+    info.textContent = "Sesión de administración: " + adm.nombre + ". Cada cambio vuelve a pedir el PIN de administración.";
     card.appendChild(info);
     if(USUARIOS_PEDIDOS_ERROR){
       var ee = document.createElement("div"); ee.className = "empty-state"; ee.textContent = "No se pudo leer la lista de usuarios. Revisa la conexión y las reglas de Firestore."; card.appendChild(ee);
@@ -13620,7 +13625,7 @@ var TRIPLES = [
     form.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0 .8rem;";
     form.innerHTML = "<div class='field' style='margin:0'><label>Nombre</label><input type='text' class='adm-nombre' placeholder='Ej.: Eva' maxlength='40'></div>" +
       "<div class='field' style='margin:0'><label>Rol</label><select class='adm-rol'><option value='trabajador'>Personal</option><option value='administradora'>Administración</option></select></div>" +
-      "<div class='field' style='margin:0'><label>PIN (4 números, o vacío para generar)</label><input type='password' inputmode='numeric' maxlength='4' class='adm-pin' placeholder='Automático' autocomplete='off'></div>";
+      "<div class='field' style='margin:0'><label>PIN (4 números, o vacío para generar)</label><input type='password' inputmode='numeric' maxlength='4' class='adm-pin' name='pin-nuevo-usuario' placeholder='Automático' autocomplete='new-password'></div>";
     var bcrear = document.createElement("button");
     bcrear.type = "button"; bcrear.className = "btn btn-primary adm-crear"; bcrear.textContent = "Crear usuario";
     form.appendChild(bcrear);
@@ -13777,6 +13782,7 @@ var TRIPLES = [
     }catch(e){ showToast("No se pudo generar el archivo. Intenta de nuevo."); }
   }
   function buildMovimientosView(){
+    if(!pedidosEsAdmin()) return buildAdminBloqueada("Movimientos del sistema");
     var wrap = document.createElement("div");
     var card = document.createElement("div");
     card.className = "card";
@@ -13909,6 +13915,7 @@ var TRIPLES = [
     var nav = document.createElement("div");
     nav.className = "pedidos-nav";
     PEDIDOS_NAV_GRUPOS.forEach(function(grupo){
+      if(grupo.label === "Administración" && !pedidosEsAdmin()) return;
       var g = document.createElement("div");
       g.className = "pedidos-nav-group";
       var lbl = document.createElement("div");
