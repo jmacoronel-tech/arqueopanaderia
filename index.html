@@ -12692,6 +12692,11 @@ var TRIPLES = [
   //       después queda en "ultimoMovimientoPor" y en el historial, no en el pedido original.
   // Los PIN nunca se guardan en claro: solo un hash SHA-256 con sal propia por usuario.
   // =========================================================================================
+  // Decisión de Jessica (dic-2026): basta el PIN PERSONAL de cada persona; no se pide clave de
+  // administración para anular ni para modificar pedidos pagados. Todo igual queda en el historial
+  // con quién lo hizo. Si algún día quiere volver a exigir administración, se cambia a true.
+  var ANULAR_REQUIERE_ADMIN = false;
+  var PAGADO_REQUIERE_ADMIN = false;
   var USUARIOS_PEDIDOS = null;            // null = cargando · {} = sin usuarios · {id:{nombre,rol,activo,salt,pinHash,...}}
   var USUARIOS_PEDIDOS_CFG = { aceptarPinMozos: true };
   var USUARIOS_PEDIDOS_ERROR = false;
@@ -13283,7 +13288,7 @@ var TRIPLES = [
       var acciones = d.acciones.slice();
       var gatedAcc = acciones.filter(function(a){ return HIST_GATED[a]; });
       var pagadoAntes = !!(base && base.pagado);
-      var necesitaAuth = existe && pagadoAntes && gatedAcc.length && !copia.autorizadoPor && !histAutorizacionVigente(id);
+      var necesitaAuth = PAGADO_REQUIERE_ADMIN && existe && pagadoAntes && gatedAcc.length && !copia.autorizadoPor && !histAutorizacionVigente(id);
       function seguir(autorizador){
         var aut = histAutorizacionVigente(id);
         var payloadFinal = copia;
@@ -16866,7 +16871,7 @@ var TRIPLES = [
   function dialogoAnulacion(cfg){
     if(despachoPinAbierto) return;
     // Quién PIDE la anulación: la persona identificada. La AUTORIZA el PIN de administración.
-    if(!pedidosUsuarioActual()){
+    if(ANULAR_REQUIERE_ADMIN && !pedidosUsuarioActual()){
       pedidosConUsuario().then(function(){ dialogoAnulacion(cfg); }).catch(function(){});
       return;
     }
@@ -16895,7 +16900,7 @@ var TRIPLES = [
     var solInfo = document.createElement("div");
     solInfo.className = "anul-solicita";
     solInfo.style.cssText = "font-size:12.5px;color:#555;margin-bottom:4px;";
-    solInfo.textContent = "Lo solicita: " + ((pedidosUsuarioActual() || {}).nombre || "—") + ". Para anular hace falta el PIN de administración.";
+    solInfo.textContent = ANULAR_REQUIERE_ADMIN ? ("Lo solicita: " + ((pedidosUsuarioActual() || {}).nombre || "—") + ". Para anular hace falta el PIN de administración.") : "Escribe el motivo y tu PIN personal. Queda registrado quién anuló, cuándo y por qué.";
     box.appendChild(solInfo);
     var lm = document.createElement("label");
     lm.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
@@ -16906,7 +16911,7 @@ var TRIPLES = [
     motivo.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:2px solid #bbb;border-radius:10px;resize:vertical;";
     var lp = document.createElement("label");
     lp.style.cssText = "display:block;font-size:13px;font-weight:700;margin:8px 0 3px;";
-    lp.textContent = "PIN de administración (autoriza la anulación)";
+    lp.textContent = ANULAR_REQUIERE_ADMIN ? "PIN de administración (autoriza la anulación)" : "Tu PIN personal (queda registrado quién anula)";
     var inp = document.createElement("input");
     inp.type = "password"; inp.inputMode = "numeric"; inp.pattern = "[0-9]*"; inp.maxLength = 8; inp.autocomplete = "off";
     inp.className = "anul-pin"; inp.placeholder = "PIN";
@@ -16933,9 +16938,9 @@ var TRIPLES = [
     }
     function terminar(adm){
       var m = motivo.value.replace(/\s+/g, " ").trim();
-      var sol = pedidosUsuarioActual() || adm;
+      var sol = ANULAR_REQUIERE_ADMIN ? (pedidosUsuarioActual() || adm) : adm;
       cerrar();
-      cfg.onOk(sol.nombre, sol.rol === "administradora" ? "administradora" : "autorizado", m, adm.nombre);
+      cfg.onOk(sol.nombre, sol.rol === "administradora" ? "administradora" : "autorizado", m, ANULAR_REQUIERE_ADMIN ? adm.nombre : "");
     }
     function confirmar(){
       if(validando) return;
@@ -16943,8 +16948,9 @@ var TRIPLES = [
       if(m.length < 5){ err.textContent = "Escribe el motivo de la anulación (mínimo 5 letras)."; motivo.focus(); return; }
       var pin = (inp.value || "").trim();
       if(!pin){ err.textContent = "Escribe tu PIN."; inp.focus(); return; }
-      var rAdm = pedidosValidarPinConLimite(pin, true);
+      var rAdm = pedidosValidarPinConLimite(pin, ANULAR_REQUIERE_ADMIN);
       if(rAdm.error){ err.textContent = rAdm.error + " No se anuló nada."; inp.value = ""; inp.focus(); return; }
+      if(!ANULAR_REQUIERE_ADMIN) pedidosUsuarioFijar(rAdm.usuario);
       terminar(rAdm.usuario);
     }
     bCancel.addEventListener("click", cerrar);
@@ -17207,7 +17213,7 @@ var TRIPLES = [
       pedidosConUsuario().then(function(){ startEditPedido(p); }).catch(function(){});
       return;
     }
-    if(p.pagado && !histAutorizacionVigente(p.id)){
+    if(PAGADO_REQUIERE_ADMIN && p.pagado && !histAutorizacionVigente(p.id)){
       var solicita = pedidosUsuarioActual();
       pedirAutorizacionAdmin({
         titulo: "Pedido PAGADO: autorización de administración",
